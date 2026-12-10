@@ -17,8 +17,8 @@ fun prop(key: String): String? = providers.gradleProperty(key).orNull
 object SampleAdIds {
     const val APP_ID = "ca-app-pub-3940256099942544~3347511713"
     const val NATIVE = "ca-app-pub-3940256099942544/2247696110"
-    const val BANNER_ADAPTIVE = "ca-app-pub-3940256099942544/9214589741"
     const val INTERSTITIAL = "ca-app-pub-3940256099942544/1033173712"
+    const val APP_OPEN = "ca-app-pub-3940256099942544/9257395921"
 }
 
 // Privacy policy page (owner: make sure it is live before release). Override with gradle property PRIVACY_POLICY_URL.
@@ -47,8 +47,8 @@ android {
             manifestPlaceholders["ADMOB_APP_ID"] = SampleAdIds.APP_ID
             buildConfigField("String", "ADMOB_APP_ID", "\"${SampleAdIds.APP_ID}\"")
             buildConfigField("String", "AD_UNIT_TOPIC_LIST_NATIVE", "\"${SampleAdIds.NATIVE}\"")
-            buildConfigField("String", "AD_UNIT_READER_BANNER", "\"${SampleAdIds.BANNER_ADAPTIVE}\"")
-            buildConfigField("String", "AD_UNIT_READER_EXIT_INTERSTITIAL", "\"${SampleAdIds.INTERSTITIAL}\"")
+            buildConfigField("String", "AD_UNIT_AUDIENCE_SWITCH_INTERSTITIAL", "\"${SampleAdIds.INTERSTITIAL}\"")
+            buildConfigField("String", "AD_UNIT_SPLASH_APP_OPEN", "\"${SampleAdIds.APP_OPEN}\"")
         }
         release {
             isMinifyEnabled = true
@@ -62,12 +62,12 @@ android {
                 "\"${prop("ADMOB_TOPIC_LIST_NATIVE_RELEASE") ?: SampleAdIds.NATIVE}\""
             )
             buildConfigField(
-                "String", "AD_UNIT_READER_BANNER",
-                "\"${prop("ADMOB_READER_BANNER_RELEASE") ?: SampleAdIds.BANNER_ADAPTIVE}\""
+                "String", "AD_UNIT_AUDIENCE_SWITCH_INTERSTITIAL",
+                "\"${prop("ADMOB_AUDIENCE_SWITCH_INTERSTITIAL_RELEASE") ?: SampleAdIds.INTERSTITIAL}\""
             )
             buildConfigField(
-                "String", "AD_UNIT_READER_EXIT_INTERSTITIAL",
-                "\"${prop("ADMOB_READER_EXIT_INTERSTITIAL_RELEASE") ?: SampleAdIds.INTERSTITIAL}\""
+                "String", "AD_UNIT_SPLASH_APP_OPEN",
+                "\"${prop("ADMOB_SPLASH_APP_OPEN_RELEASE") ?: SampleAdIds.APP_OPEN}\""
             )
         }
     }

@@ -15,7 +15,7 @@ import com.bytecraft.love.paragraphs.data.UserPrefs
 import com.bytecraft.love.paragraphs.databinding.ActivityListBinding
 import com.bytecraft.monetization.SlotNativeAds
 
-/** One topic for one audience: previews with native ads after the 3rd preview, then every 8. */
+/** One topic for one audience: previews with native ads after the 2nd preview, then every 4th. */
 class TopicActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityListBinding
@@ -39,7 +39,7 @@ class TopicActivity : AppCompatActivity() {
         binding.toolbar.setSubtitle(audience.label)
         binding.toolbar.setNavigationOnClickListener { finish() }
 
-        nativeAds = SlotNativeAds(BuildConfig.AD_UNIT_TOPIC_LIST_NATIVE) { slot -> adapter.onAdReady(slot) }
+        nativeAds = SlotNativeAds(BuildConfig.AD_UNIT_TOPIC_LIST_NATIVE, maxAds = 4) { slot -> adapter.onAdReady(slot) }
         adapter = ParagraphListAdapter(nativeAds) { p ->
             startActivity(ReaderActivity.forTopic(this, audience, topic, p.id))
         }

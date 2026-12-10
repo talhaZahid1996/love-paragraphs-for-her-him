@@ -1,13 +1,13 @@
 package com.bytecraft.love.paragraphs.ads
 
 /**
- * Where native ads go in a topic list (this app's own layout): one after the 3rd preview, then one
- * after every further 8 previews (after the 11th, 19th, ...). An ad is only placed between previews,
+ * Where native ads go in a topic list (this app's own layout): one after the 2nd preview, then one
+ * after every further 4 previews (after the 6th, 10th, 14th, ...). An ad is only placed between previews,
  * never as the last row, so a short list ends with content.
  */
 object ListAdPlan {
-    const val FIRST_AFTER = 3
-    const val EVERY = 8
+    const val FIRST_AFTER = 2
+    const val EVERY = 4
 
     sealed interface Row<out T> {
         data class Item<T>(val value: T, val itemIndex: Int) : Row<T>

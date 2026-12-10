@@ -10,7 +10,7 @@ import com.bytecraft.monetization.NativeAdRenderer
 import com.google.android.libraries.ads.mobile.sdk.nativead.MediaView
 import com.google.android.libraries.ads.mobile.sdk.nativead.NativeAdView
 
-/** Binds a native ad into item_native_ad.xml (a paper card like the previews, clearly labelled "Ad"). */
+/** Binds a native ad into item_native_ad.xml (a preview-sized paper card, clearly labelled "Ad"). */
 object ParagraphNativeRenderer : NativeAdRenderer {
     override fun render(host: NativeAdView, assets: NativeAdAssets) {
         val headline = host.findViewById<TextView>(R.id.adHeadline)
@@ -21,7 +21,8 @@ object ParagraphNativeRenderer : NativeAdRenderer {
 
         headline.text = assets.headline.orEmpty()
         body.text = assets.body.orEmpty()
-        body.visibility = if (assets.body.isNullOrBlank()) View.GONE else View.VISIBLE
+        // Keep the second line even without a body so the card stays preview-sized.
+        body.visibility = View.VISIBLE
         cta.text = assets.callToAction.orEmpty()
         cta.visibility = if (assets.callToAction.isNullOrBlank()) View.INVISIBLE else View.VISIBLE
         advertiser.text = assets.advertiser.orEmpty()
@@ -36,5 +37,6 @@ object ParagraphNativeRenderer : NativeAdRenderer {
         host.advertiserView = advertiser
     }
 
-    override fun mediaView(host: NativeAdView): MediaView? = host.findViewById(R.id.adMedia)
+    /** Preview-sized card: no media slot. */
+    override fun mediaView(host: NativeAdView): MediaView? = null
 }

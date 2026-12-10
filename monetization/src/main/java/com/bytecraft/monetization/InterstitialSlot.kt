@@ -21,10 +21,17 @@ class InterstitialSlot(private val adUnitId: String) {
 
     val isReady: Boolean get() = ad != null && !showing
 
+    /** A request is in flight (it may still succeed). */
+    val isLoading: Boolean get() = loading
+
     fun preload() {
         if (ad != null || loading || showing) return
         if (!AdsSdk.isReady) {
-            AdsSdk.whenReady { preload() }
+            loading = true
+            AdsSdk.whenReady {
+                loading = false
+                preload()
+            }
             return
         }
         loading = true

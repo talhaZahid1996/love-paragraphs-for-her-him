@@ -186,12 +186,4 @@
                 app:srcCompat="@drawable/ic_share" />
         </LinearLayout>
     </FrameLayout>
-
-    <!-- Adaptive banner: the only banner in the app. GONE until an ad has loaded. -->
-    <FrameLayout
-        android:id="@+id/bannerContainer"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:background="@color/paper_card"
-        android:visibility="gone" />
 </LinearLayout>

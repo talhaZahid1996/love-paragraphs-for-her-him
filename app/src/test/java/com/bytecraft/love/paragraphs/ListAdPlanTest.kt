@@ -20,24 +20,25 @@ class ListAdPlanTest {
     }
 
     @Test
-    fun `first ad after the 3rd preview, then every 8`() {
-        assertEquals(listOf(3, 11), previewsBeforeAds(15))
-        assertEquals(listOf(3, 11, 19), previewsBeforeAds(25))
-        assertEquals(listOf(3, 12), adPositions(15))
+    fun `first ad after the 2nd preview, then after every 4th`() {
+        assertEquals(listOf(2, 6, 10, 14), previewsBeforeAds(15))
+        assertEquals(listOf(2, 6, 10, 14, 18), previewsBeforeAds(20))
+        assertEquals(listOf(2, 7, 12, 17), adPositions(15))
     }
 
     @Test
     fun `no trailing ad and none in tiny lists`() {
-        assertEquals(emptyList<Int>(), previewsBeforeAds(3))
-        assertEquals(listOf(3), previewsBeforeAds(4))
-        assertEquals(listOf(3), previewsBeforeAds(11))
         assertEquals(emptyList<Int>(), previewsBeforeAds(0))
+        assertEquals(emptyList<Int>(), previewsBeforeAds(2))
+        assertEquals(listOf(2), previewsBeforeAds(3))
+        assertEquals(listOf(2), previewsBeforeAds(6))
+        assertEquals(listOf(2, 6), previewsBeforeAds(7))
     }
 
     @Test
     fun `slots are numbered in order and items keep their index`() {
-        val rows = ListAdPlan.build(List(20) { "p$it" })
-        assertEquals(listOf(0, 1, 2), rows.filterIsInstance<ListAdPlan.Row.Ad>().map { it.slot })
-        assertEquals((0 until 20).toList(), rows.filterIsInstance<ListAdPlan.Row.Item<String>>().map { it.itemIndex })
+        val rows = ListAdPlan.build(List(15) { "p$it" })
+        assertEquals(listOf(0, 1, 2, 3), rows.filterIsInstance<ListAdPlan.Row.Ad>().map { it.slot })
+        assertEquals((0 until 15).toList(), rows.filterIsInstance<ListAdPlan.Row.Item<String>>().map { it.itemIndex })
     }
 }

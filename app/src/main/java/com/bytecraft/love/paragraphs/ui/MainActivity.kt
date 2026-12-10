@@ -19,7 +19,7 @@ import com.bytecraft.love.paragraphs.databinding.ActivityMainBinding
 import com.bytecraft.love.paragraphs.databinding.HeaderHomeBinding
 import com.bytecraft.love.paragraphs.databinding.ItemTopicBinding
 
-/** Home: For Her | For Him switch, then the eight topic cards. No ads on this screen. */
+/** Home: For Her | For Him switch, then the eight topic cards. The switch carries the session's one interstitial. */
 class MainActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityMainBinding
@@ -27,7 +27,6 @@ class MainActivity : AppCompatActivity() {
     private val topicAdapter = TopicAdapter()
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        setTheme(R.style.Theme_Paragraphs)
         super.onCreate(savedInstanceState)
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
@@ -52,7 +51,9 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        if (savedInstanceState == null) AppAds.start(this)
+        // Normally Splash already ran UMP; after a process restore straight into Home this runs it once.
+        AppAds.start(this)
+        AppAds.preloadAudienceSwitchInterstitial()
     }
 
     private inner class HeaderAdapter : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
@@ -62,8 +63,11 @@ class MainActivity : AppCompatActivity() {
             b.audienceToggle.check(if (prefs.audience == Audience.HER) R.id.btnHer else R.id.btnHim)
             b.audienceToggle.addOnButtonCheckedListener { _, checkedId, isChecked ->
                 if (!isChecked) return@addOnButtonCheckedListener
-                prefs.audience = if (checkedId == R.id.btnHim) Audience.HIM else Audience.HER
+                val chosen = if (checkedId == R.id.btnHim) Audience.HIM else Audience.HER
+                if (chosen == prefs.audience) return@addOnButtonCheckedListener
+                prefs.audience = chosen
                 topicAdapter.refresh()
+                AppAds.onAudienceSwitched(this@MainActivity)
             }
             return object : RecyclerView.ViewHolder(b.root) {}
         }

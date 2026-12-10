@@ -19,7 +19,7 @@
             android:value="${ADMOB_APP_ID}" />
 
         <activity
-            android:name=".ui.MainActivity"
+            android:name=".ui.SplashActivity"
             android:exported="true"
             android:theme="@style/Theme.Paragraphs.Launch">
             <intent-filter>
@@ -27,6 +27,7 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <activity android:name=".ui.MainActivity" android:exported="false" />
         <activity android:name=".ui.TopicActivity" android:exported="false" />
         <activity
             android:name=".ui.ReaderActivity"

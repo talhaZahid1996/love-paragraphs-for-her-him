@@ -69,6 +69,14 @@
         <item name="rippleColor">@color/coral_soft</item>
     </style>
 
+    <!-- Full-screen "Ad is loading" dialog. -->
+    <style name="ThemeOverlay.Paragraphs.AdGate" parent="Theme.Paragraphs">
+        <item name="android:windowIsFloating">false</item>
+        <item name="android:windowBackground">@color/paper</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowAnimationStyle">@android:style/Animation.Dialog</item>
+    </style>
+
     <!-- Reader floating toolbar (Material 3 Expressive). -->
     <style name="Widget.Paragraphs.FloatingToolbar" parent="Widget.Material3.FloatingToolbar">
         <item name="backgroundTint">@color/paper_card</item>

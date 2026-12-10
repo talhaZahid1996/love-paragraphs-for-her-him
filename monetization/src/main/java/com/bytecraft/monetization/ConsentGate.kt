@@ -7,20 +7,42 @@ import com.google.android.ump.ConsentRequestParameters
 import com.google.android.ump.UserMessagingPlatform
 
 /**
- * Google UMP consent (required for UK/EEA users, US state privacy messages where configured in AdMob).
- * [gather] calls [onAdsAllowed] at most once, as soon as UMP's `canRequestAds()` is true: at once
- * when a previous launch already collected consent, otherwise after the form closes.
- * A failed update never blocks the app; ads simply stay off for that launch.
+ * Google UMP consent (GDPR form for UK/EEA, US state regulations message where configured in AdMob).
+ * Ads may only be initialised or requested once UMP's `canRequestAds()` is true.
  */
 object ConsentGate {
 
-    fun gather(activity: Activity, onAdsAllowed: () -> Unit) {
+    /** Progress of one [gather] call, all on the main thread. */
+    interface Listener {
+        /** `canRequestAds()` became true (at most once per call). */
+        fun onAdsAllowed() {}
+
+        /** The info update said a form must be shown; it is loading or on screen now. */
+        fun onFormRequired() {}
+
+        /** UMP finished for this launch (form closed, not needed, or the update failed). */
+        fun onComplete(canRequestAds: Boolean) {}
+    }
+
+    /**
+     * `requestConsentInfoUpdate`, then `loadAndShowConsentFormIfRequired`. [Listener.onAdsAllowed] fires at
+     * once when a previous launch already allows ads. A failed update never blocks the app.
+     */
+    fun gather(activity: Activity, listener: Listener) {
         val info = UserMessagingPlatform.getConsentInformation(activity)
-        var delivered = false
+        var allowedDelivered = false
+        var completed = false
         fun deliverIfAllowed() {
-            if (!delivered && info.canRequestAds()) {
-                delivered = true
-                onAdsAllowed()
+            if (!allowedDelivered && info.canRequestAds()) {
+                allowedDelivered = true
+                listener.onAdsAllowed()
+            }
+        }
+        fun complete() {
+            deliverIfAllowed()
+            if (!completed) {
+                completed = true
+                listener.onComplete(info.canRequestAds())
             }
         }
         deliverIfAllowed()
@@ -30,12 +52,13 @@ object ConsentGate {
             params,
             {
                 if (activity.isFinishing || activity.isDestroyed) {
-                    deliverIfAllowed()
+                    complete()
                     return@requestConsentInfoUpdate
                 }
-                UserMessagingPlatform.loadAndShowConsentFormIfRequired(activity) { deliverIfAllowed() }
+                if (info.consentStatus == ConsentInformation.ConsentStatus.REQUIRED) listener.onFormRequired()
+                UserMessagingPlatform.loadAndShowConsentFormIfRequired(activity) { complete() }
             },
-            { deliverIfAllowed() }
+            { complete() }
         )
     }
 
@@ -45,6 +68,9 @@ object ConsentGate {
             UserMessagingPlatform.getConsentInformation(context).privacyOptionsRequirementStatus ==
                 ConsentInformation.PrivacyOptionsRequirementStatus.REQUIRED
         }.getOrDefault(false)
+
+    fun canRequestAds(context: Context): Boolean =
+        runCatching { UserMessagingPlatform.getConsentInformation(context).canRequestAds() }.getOrDefault(false)
 
     fun showPrivacyOptions(activity: Activity, onClosed: () -> Unit = {}) {
         UserMessagingPlatform.showPrivacyOptionsForm(activity) { onClosed() }

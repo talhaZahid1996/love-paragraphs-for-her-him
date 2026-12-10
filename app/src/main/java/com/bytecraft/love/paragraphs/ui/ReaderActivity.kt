@@ -7,12 +7,9 @@ import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import android.widget.Toast
-import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.widget.doAfterTextChanged
-import com.bytecraft.love.paragraphs.BuildConfig
 import com.bytecraft.love.paragraphs.R
-import com.bytecraft.love.paragraphs.ads.AppAds
 import com.bytecraft.love.paragraphs.data.Audience
 import com.bytecraft.love.paragraphs.data.Paragraph
 import com.bytecraft.love.paragraphs.data.ParagraphFilter
@@ -21,22 +18,18 @@ import com.bytecraft.love.paragraphs.data.Topic
 import com.bytecraft.love.paragraphs.data.UserPrefs
 import com.bytecraft.love.paragraphs.databinding.ActivityReaderBinding
 import com.bytecraft.love.paragraphs.text.NameInserter
-import com.bytecraft.monetization.AnchoredBanner
 
 /**
  * Full paragraph in reading style with Copy / Share / Favourite / Previous / Next and the optional
- * name field. Controls sit in a Material 3 Expressive floating toolbar with a Share FAB. Ads: the adaptive banner at the bottom, and the session's single interstitial when
- * leaving back to a topic list (see ReaderExitInterstitialPolicy). Share opens the share sheet
- * directly; nothing is shown in between.
+ * name field, in a Material 3 Expressive floating toolbar with a Share FAB. No ads on this screen;
+ * Share opens the share sheet directly.
  */
 class ReaderActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityReaderBinding
     private lateinit var prefs: UserPrefs
-    private lateinit var banner: AnchoredBanner
     private var items: List<Paragraph> = emptyList()
     private var index = 0
-    private var fromTopicList = false
 
     private val current: Paragraph? get() = items.getOrNull(index)
 
@@ -50,7 +43,6 @@ class ReaderActivity : AppCompatActivity() {
         val topic = Topic.fromKey(intent.getStringExtra(EXTRA_TOPIC))
         if (topic != null) {
             val audience = Audience.fromKey(intent.getStringExtra(EXTRA_AUDIENCE))
-            fromTopicList = true
             items = ParagraphFilter.forTopic(all, audience, topic)
             binding.toolbar.setTitle(topic.title)
             binding.toolbar.setSubtitle(audience.label)
@@ -73,10 +65,7 @@ class ReaderActivity : AppCompatActivity() {
             renderText()
         }
 
-        binding.toolbar.setNavigationOnClickListener { leave() }
-        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
-            override fun handleOnBackPressed() = leave()
-        })
+        binding.toolbar.setNavigationOnClickListener { finish() }
         binding.btnPrevious.setOnClickListener { move(-1) }
         binding.btnFavourite.setOnClickListener { toggleFavourite() }
         binding.btnNext.setOnClickListener { move(+1) }
@@ -85,23 +74,11 @@ class ReaderActivity : AppCompatActivity() {
 
         render()
 
-        banner = AnchoredBanner(this, binding.bannerContainer, BuildConfig.AD_UNIT_READER_BANNER)
-        banner.load()
-        if (AppAds.readerExitPolicy.shouldPreload()) AppAds.readerExitInterstitial.preload()
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putInt(STATE_INDEX, index)
-    }
-
-    override fun onDestroy() {
-        if (::banner.isInitialized) banner.destroy()
-        super.onDestroy()
-    }
-
-    private fun leave() {
-        AppAds.leaveReader(this, returningToTopicList = fromTopicList) { finish() }
     }
 
     private fun move(delta: Int) {
@@ -163,7 +140,6 @@ class ReaderActivity : AppCompatActivity() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
             Toast.makeText(this, R.string.copied, Toast.LENGTH_SHORT).show()
         }
-        AppAds.onCopyOrShare()
     }
 
     private fun share() {
@@ -177,7 +153,6 @@ class ReaderActivity : AppCompatActivity() {
             Toast.makeText(this, R.string.no_app_found, Toast.LENGTH_SHORT).show()
             return
         }
-        AppAds.onCopyOrShare()
     }
 
     companion object {

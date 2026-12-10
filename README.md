@@ -24,15 +24,16 @@ $env:JAVA_HOME = "C:\Users\nutri\.jdks\corretto-23.0.2"; .\gradlew.bat :app:asse
 
 | What | Where | Current state |
 |---|---|---|
-| AdMob app ID + 3 ad units | `gradle.properties` (commented keys) or, better, `~/.gradle/gradle.properties`: `ADMOB_APP_ID_RELEASE`, `ADMOB_TOPIC_LIST_NATIVE_RELEASE`, `ADMOB_READER_BANNER_RELEASE`, `ADMOB_READER_EXIT_INTERSTITIAL_RELEASE` | Debug and release both use Google's **sample** IDs (test ads only). All IDs are defined only in `app/build.gradle.kts`. |
+| AdMob app ID + 3 ad units | `gradle.properties` (commented keys) or, better, `~/.gradle/gradle.properties`: `ADMOB_APP_ID_RELEASE`, `ADMOB_SPLASH_APP_OPEN_RELEASE`, `ADMOB_TOPIC_LIST_NATIVE_RELEASE`, `ADMOB_AUDIENCE_SWITCH_INTERSTITIAL_RELEASE` | Debug and release both use Google's **sample** IDs (test ads only). All IDs are defined only in `app/build.gradle.kts`. |
 | Firebase | Put `app/google-services.json` in place (git-ignored). The Google services plugin is applied only when the file exists. | No file. `firebase-analytics` is a dependency but does nothing without the file. |
 | Privacy policy page | Publish the policy at `https://loveparagraphs.bytecraft.pk/#privacy` (the URL Settings opens; set in `app/build.gradle.kts`, override with gradle property `PRIVACY_POLICY_URL`) | URL is set; the page must be live before release. |
 | Release signing | Keystore kept outside the repo, plus a `signingConfig` in `app/build.gradle.kts` (or sign in Android Studio) | None. `*.jks`/`*.keystore` are git-ignored. |
-| UMP consent messages | AdMob console → Privacy & messaging: create the GDPR (UK/EEA) message and, if wanted, the US state message | The app already runs the UMP flow at launch and offers "Privacy options" in Settings when UMP requires it. |
+| UMP consent messages | AdMob console → Privacy & messaging: create the GDPR (UK/EEA) message and, if wanted, the US state message | Splash runs UMP (`requestConsentInfoUpdate` + `loadAndShowConsentFormIfRequired`) before any ad request; ads are initialised and requested only when `canRequestAds()` is true; Settings shows "Privacy options" when `privacyOptionsRequirementStatus` is REQUIRED. |
 | Store listing | Play Console | See "Store listing" below. |
 
 ## Features (MVP)
 
+- **Splash:** the launcher screen; runs consent and the App Open ad (see Ads), then opens Home.
 - **Home:** For Her | For Him switch (remembered), then 8 topic cards: Long Love Paragraphs,
   Goodnight, Good Morning, I'm Sorry, Miss You, Anniversary, After a Fight, Just Because.
 - **Topic list:** each preview shows 2 lines, a word count and a Short / Medium / Long badge
@@ -51,12 +52,12 @@ $env:JAVA_HOME = "C:\Users\nutri\.jdks\corretto-23.0.2"; .\gradlew.bat :app:asse
 
 | Placement | Rule | Code |
 |---|---|---|
-| Native, topic list | After the 3rd preview, then after every 8 more (11th, 19th, …). Never the last row. A slot with no ad takes no space. | `ads/ListAdPlan.kt`, `ui/ParagraphListAdapter.kt` |
-| Adaptive banner | Reader screen only, at the bottom. Hidden until loaded. | `ui/ReaderActivity.kt` + `monetization/AnchoredBanner.kt` |
-| Interstitial | At most once per session (process lifetime), and only when leaving the Reader back to a topic list after at least one Copy or Share in the session. Preloaded after the first Copy/Share. If it isn't ready, the user leaves at once. | `ads/ReaderExitInterstitialPolicy.kt`, `ads/AppAds.kt` |
+| App Open, Splash | Cold start: Splash runs UMP, then (only if ads are allowed) requests an App Open ad while a loader runs. The ad shows as soon as it loads; Home opens after it closes, or at 12 s without it (UMP time counts inside the 12 s, but an open consent form is never cut off), or at once when ads aren't allowed or the request failed. | `ui/SplashActivity.kt`, `ads/AdTimings.kt`, `monetization/AppOpenSlot.kt` |
+| Native, topic list | After the 2nd preview, then after every 4th (6th, 10th, 14th, …). Never the last row. The ad card is the same size as a preview card (icon, one-line headline and body, small CTA, no media). A slot with no ad takes no space. | `ads/ListAdPlan.kt`, `ui/ParagraphListAdapter.kt`, `ads/ParagraphNativeRenderer.kt` |
+| Interstitial, For Her ↔ For Him switch | At most once per session (process lifetime), no other condition. The once-per-session slot is used by the first switch even if no ad loads, so the loader never repeats. A full-screen "Ad is loading…" dialog always comes first: at least 0.7 s, then the ad as soon as it is loaded; at 6 s (or at once after a failed load) the dialog closes and the app continues without the ad. | `ads/OncePerSessionGate.kt`, `ads/AdTimings.kt`, `ads/AppAds.kt`, `ui/AdGateDialog.kt` |
 
-Home, Favourites, Settings and the Favourites → Reader path have no ads. Nothing appears between
-Share and the share sheet.
+These are the only placements. The Reader, Favourites and Settings have no ads, and nothing appears
+between Share and the share sheet.
 
 `:monetization` is a trimmed take on RomanticMessage's module: one `MobileAds.initialize` owner
 (`AdsSdk`, background thread, only after UMP allows ads), one consent owner (`ConsentGate`), and
