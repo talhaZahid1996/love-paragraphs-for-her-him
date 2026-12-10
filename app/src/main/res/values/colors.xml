@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- "Notes / letter" palette: warm paper, charcoal ink, one coral accent. -->
+    <color name="paper">#FAF5EC</color>
+    <color name="paper_card">#FFFCF6</color>
+    <color name="paper_line">#E8DECD</color>
+    <color name="ink">#2A2826</color>
+    <color name="ink_soft">#6F685F</color>
+    <color name="ink_faint">#A39A8E</color>
+    <color name="coral">#E2574A</color>
+    <color name="coral_dark">#C4443A</color>
+    <color name="coral_soft">#FBE4DE</color>
+    <color name="icon_background">#FAF5EC</color>
+</resources>

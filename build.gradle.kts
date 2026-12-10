@@ -1,0 +1,6 @@
+// Top-level build file. Versions live in gradle/libs.versions.toml (same AGP / Kotlin / Gradle as RomanticMessage).
+plugins {
+    alias(libs.plugins.android.application) apply false
+    alias(libs.plugins.android.library) apply false
+    alias(libs.plugins.google.gms.google.services) apply false
+}
