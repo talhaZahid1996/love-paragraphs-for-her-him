@@ -21,6 +21,17 @@
         <item name="fontFamily">@font/inter_regular</item>
         <item name="android:fontFamily">@font/inter_regular</item>
         <item name="toolbarStyle">@style/Widget.Paragraphs.Toolbar</item>
+        <item name="bottomSheetDialogTheme">@style/ThemeOverlay.Paragraphs.BottomSheet</item>
+    </style>
+
+    <!-- Soft-update and notification sheets: paper card on the cream page. -->
+    <style name="ThemeOverlay.Paragraphs.BottomSheet" parent="ThemeOverlay.Material3.BottomSheetDialog">
+        <item name="bottomSheetStyle">@style/Widget.Paragraphs.BottomSheet</item>
+        <item name="android:navigationBarColor">@color/paper_card</item>
+    </style>
+
+    <style name="Widget.Paragraphs.BottomSheet" parent="Widget.Material3.BottomSheet.Modal">
+        <item name="backgroundTint">@color/paper_card</item>
     </style>
 
     <style name="Widget.Paragraphs.Toolbar" parent="Widget.Material3Expressive.Toolbar">

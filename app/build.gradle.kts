@@ -2,8 +2,10 @@ plugins {
     alias(libs.plugins.android.application)
 }
 
-// Firebase is optional until the owner adds app/google-services.json (never committed).
-if (file("google-services.json").exists()) {
+// Firebase is optional until the owner adds app/google-services.json (never committed). Without it the
+// build still works; Analytics and FCM stay off (BuildConfig.FIREBASE_CONFIGURED = false).
+val firebaseConfigured = file("google-services.json").exists()
+if (firebaseConfigured) {
     apply(plugin = "com.google.gms.google-services")
 }
 
@@ -24,6 +26,9 @@ object SampleAdIds {
 // Privacy policy page (owner: make sure it is live before release). Override with gradle property PRIVACY_POLICY_URL.
 val privacyPolicyUrl = prop("PRIVACY_POLICY_URL") ?: "https://loveparagraphs.bytecraft.pk/#privacy"
 
+// Remote config (maintenance / updates): the ONE place the base URL is set. Override with CONFIG_BASE_URL.
+val configBaseUrl = prop("CONFIG_BASE_URL") ?: "https://content.bytecraft.pk/api/v1/"
+
 android {
     // Kotlin/Java namespace. It differs from the applicationId on purpose: `for` is a Java/Kotlin
     // keyword, so it cannot be a source package segment.
@@ -37,6 +42,9 @@ android {
         versionCode = 1
         versionName = "1.0"
         buildConfigField("String", "PRIVACY_POLICY_URL", "\"$privacyPolicyUrl\"")
+        buildConfigField("String", "CONFIG_BASE_URL", "\"$configBaseUrl\"")
+        buildConfigField("String", "CONFIG_APP_SLUG", "\"love-paragraphs\"")
+        buildConfigField("boolean", "FIREBASE_CONFIGURED", firebaseConfigured.toString())
     }
 
     // OWNER PLACEHOLDER: release signing. Add a keystore outside the repo and a signingConfig here
@@ -100,6 +108,8 @@ dependencies {
     implementation(libs.androidx.constraintlayout)
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.analytics)
+    implementation(libs.firebase.messaging)
+    implementation(libs.play.review)
 
     testImplementation(libs.junit)
     testImplementation(libs.org.json)

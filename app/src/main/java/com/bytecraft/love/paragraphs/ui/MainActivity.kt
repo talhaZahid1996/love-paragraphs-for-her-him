@@ -10,6 +10,9 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.bytecraft.love.paragraphs.R
 import com.bytecraft.love.paragraphs.ads.AppAds
+import com.bytecraft.love.paragraphs.config.ConfigDecision
+import com.bytecraft.love.paragraphs.config.SoftUpdatePrefs
+import com.bytecraft.love.paragraphs.config.StoreLink
 import com.bytecraft.love.paragraphs.data.Audience
 import com.bytecraft.love.paragraphs.data.ParagraphFilter
 import com.bytecraft.love.paragraphs.data.ParagraphRepository
@@ -54,6 +57,27 @@ class MainActivity : AppCompatActivity() {
         // Normally Splash already ran UMP; after a process restore straight into Home this runs it once.
         AppAds.start(this)
         AppAds.preloadAudienceSwitchInterstitial()
+
+        // Optional update from Splash's remote config: Update opens the store, Later = quiet for 24 h.
+        supportFragmentManager.setFragmentResultListener(PromptSheet.REQUEST_KEY, this) { _, result ->
+            if (result.getString(PromptSheet.RESULT_KIND) != PromptSheet.KIND_SOFT_UPDATE) return@setFragmentResultListener
+            if (result.getBoolean(PromptSheet.RESULT_ACCEPTED)) {
+                StoreLink.open(this, intent.getStringExtra(EXTRA_STORE_URL))
+            } else {
+                SoftUpdatePrefs(this).laterAtMs = System.currentTimeMillis()
+            }
+        }
+        if (savedInstanceState == null && intent.getBooleanExtra(EXTRA_SOFT_UPDATE, false) &&
+            ConfigDecision.softUpdateDue(System.currentTimeMillis(), SoftUpdatePrefs(this).laterAtMs)
+        ) {
+            PromptSheet.show(this, PromptSheet.KIND_SOFT_UPDATE, intent.getStringExtra(EXTRA_UPDATE_MESSAGE))
+        }
+    }
+
+    companion object {
+        const val EXTRA_SOFT_UPDATE = "soft_update"
+        const val EXTRA_UPDATE_MESSAGE = "update_message"
+        const val EXTRA_STORE_URL = "store_url"
     }
 
     private inner class HeaderAdapter : RecyclerView.Adapter<RecyclerView.ViewHolder>() {

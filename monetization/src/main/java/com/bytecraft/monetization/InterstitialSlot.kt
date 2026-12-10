@@ -20,6 +20,7 @@ class InterstitialSlot(private val adUnitId: String) {
     private var showing = false
 
     val isReady: Boolean get() = ad != null && !showing
+    val isShowing: Boolean get() = showing
 
     /** A request is in flight (it may still succeed). */
     val isLoading: Boolean get() = loading

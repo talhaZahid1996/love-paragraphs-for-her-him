@@ -1,15 +1,23 @@
 package com.bytecraft.love.paragraphs.ui
 
+import android.Manifest
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
 import androidx.core.widget.doAfterTextChanged
+import androidx.lifecycle.Lifecycle
 import com.bytecraft.love.paragraphs.R
+import com.bytecraft.love.paragraphs.ads.AppAds
 import com.bytecraft.love.paragraphs.data.Audience
 import com.bytecraft.love.paragraphs.data.Paragraph
 import com.bytecraft.love.paragraphs.data.ParagraphFilter
@@ -17,12 +25,20 @@ import com.bytecraft.love.paragraphs.data.ParagraphRepository
 import com.bytecraft.love.paragraphs.data.Topic
 import com.bytecraft.love.paragraphs.data.UserPrefs
 import com.bytecraft.love.paragraphs.databinding.ActivityReaderBinding
+import com.bytecraft.love.paragraphs.prompts.ActionReturnTracker
+import com.bytecraft.love.paragraphs.prompts.Prompt
+import com.bytecraft.love.paragraphs.prompts.PromptPrefs
+import com.bytecraft.love.paragraphs.prompts.PromptSequencer
+import com.google.android.play.core.review.ReviewManagerFactory
 import com.bytecraft.love.paragraphs.text.NameInserter
 
 /**
  * Full paragraph in reading style with Copy / Share / Favourite / Previous / Next and the optional
  * name field, in a Material 3 Expressive floating toolbar with a Share FAB. No ads on this screen;
  * Share opens the share sheet directly.
+ *
+ * Coming back after a copy or share may bring ONE prompt ([PromptSequencer]): Play's in-app review after
+ * the first such return, the notification explainer (Android 13+) after the second.
  */
 class ReaderActivity : AppCompatActivity() {
 
@@ -32,6 +48,10 @@ class ReaderActivity : AppCompatActivity() {
     private var index = 0
 
     private val current: Paragraph? get() = items.getOrNull(index)
+    private val returns = ActionReturnTracker()
+    private val main = Handler(Looper.getMainLooper())
+    private val notificationPermission =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { /* asked once; nothing else to do */ }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -74,6 +94,69 @@ class ReaderActivity : AppCompatActivity() {
 
         render()
 
+        supportFragmentManager.setFragmentResultListener(PromptSheet.REQUEST_KEY, this) { _, result ->
+            if (result.getString(PromptSheet.RESULT_KIND) == PromptSheet.KIND_NOTIFICATIONS &&
+                result.getBoolean(PromptSheet.RESULT_ACCEPTED) &&
+                Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+            ) {
+                notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (returns.onResume()) {
+            val prefs = PromptPrefs(this)
+            prefs.returnCount = prefs.returnCount + 1
+            // Let the screen settle first; re-checked when it runs.
+            main.postDelayed({ maybePrompt() }, PROMPT_DELAY_MS)
+        }
+    }
+
+    override fun onStop() {
+        returns.onStop()
+        super.onStop()
+    }
+
+    override fun onDestroy() {
+        main.removeCallbacksAndMessages(null)
+        super.onDestroy()
+    }
+
+    private fun maybePrompt() {
+        if (isFinishing || isDestroyed || !lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) return
+        val prompts = PromptPrefs(this)
+        val prompt = PromptSequencer.next(
+            returnCount = prompts.returnCount,
+            reviewDone = prompts.reviewDone,
+            notificationsAsked = prompts.notificationsAsked,
+            sdkInt = Build.VERSION.SDK_INT,
+            notificationsGranted = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+                ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) ==
+                PackageManager.PERMISSION_GRANTED,
+            blockedByOverlay = AppAds.isFullscreenAdShowing || AdGateDialog.isShowing(this) ||
+                PromptSheet.isShowing(this)
+        )
+        when (prompt) {
+            Prompt.REVIEW -> {
+                prompts.reviewDone = true
+                launchReview()
+            }
+            Prompt.NOTIFICATIONS -> {
+                if (PromptSheet.show(this, PromptSheet.KIND_NOTIFICATIONS)) prompts.notificationsAsked = true
+            }
+            Prompt.NONE -> Unit
+        }
+    }
+
+    /** Play decides whether the review card actually appears (quota); we ask once either way. */
+    private fun launchReview() {
+        val manager = ReviewManagerFactory.create(this)
+        manager.requestReviewFlow().addOnCompleteListener { request ->
+            if (!request.isSuccessful || isFinishing || isDestroyed) return@addOnCompleteListener
+            manager.launchReviewFlow(this, request.result)
+        }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -136,6 +219,7 @@ class ReaderActivity : AppCompatActivity() {
         val p = current ?: return
         val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
         clipboard.setPrimaryClip(ClipData.newPlainText(getString(R.string.app_name), finalText(p)))
+        returns.onCopy()
         // Android 13+ shows its own copy confirmation.
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
             Toast.makeText(this, R.string.copied, Toast.LENGTH_SHORT).show()
@@ -153,6 +237,7 @@ class ReaderActivity : AppCompatActivity() {
             Toast.makeText(this, R.string.no_app_found, Toast.LENGTH_SHORT).show()
             return
         }
+        returns.onShare()
     }
 
     companion object {
@@ -161,6 +246,7 @@ class ReaderActivity : AppCompatActivity() {
         private const val EXTRA_IDS = "ids"
         private const val EXTRA_START_ID = "start_id"
         private const val STATE_INDEX = "index"
+        private const val PROMPT_DELAY_MS = 600L
 
         fun forTopic(context: Context, audience: Audience, topic: Topic, startId: String): Intent =
             Intent(context, ReaderActivity::class.java)

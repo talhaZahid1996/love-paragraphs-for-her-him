@@ -74,4 +74,23 @@
     <string name="settings_version">Version %s</string>
     <string name="share_app_text">I\'ve been using Paragraphs for cute texts for my partner: %s</string>
     <string name="no_app_found">No app found to open this</string>
+    <!-- Remote config: maintenance, required and optional update. -->
+    <string name="maintenance_title">We\'ll be right back</string>
+    <string name="maintenance_default_message">Paragraphs is getting a little care. Please try again in a few minutes.</string>
+    <string name="maintenance_retry">Try again</string>
+    <string name="hard_update_title">Time to update</string>
+    <string name="hard_update_default_message">This version of Paragraphs no longer works. Update to keep reading and sending.</string>
+    <string name="update_action">Update</string>
+    <string name="soft_update_title">A new version is ready</string>
+    <string name="soft_update_default_message">Update Paragraphs for the latest fixes and paragraphs.</string>
+    <string name="soft_update_later">Later</string>
+
+    <!-- Notifications. -->
+    <string name="notification_channel_id" translatable="false">paragraphs_updates</string>
+    <string name="notification_channel_name">Paragraphs</string>
+    <string name="notification_channel_description">New paragraphs and updates</string>
+    <string name="notify_sheet_title">Want a little nudge?</string>
+    <string name="notify_sheet_body">Turn on notifications and we\'ll let you know when new paragraphs are ready to send.</string>
+    <string name="notify_sheet_allow">Allow</string>
+    <string name="notify_sheet_later">Not now</string>
 </resources>

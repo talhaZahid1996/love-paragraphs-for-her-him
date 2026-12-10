@@ -25,7 +25,8 @@ $env:JAVA_HOME = "C:\Users\nutri\.jdks\corretto-23.0.2"; .\gradlew.bat :app:asse
 | What | Where | Current state |
 |---|---|---|
 | AdMob app ID + 3 ad units | `gradle.properties` (commented keys) or, better, `~/.gradle/gradle.properties`: `ADMOB_APP_ID_RELEASE`, `ADMOB_SPLASH_APP_OPEN_RELEASE`, `ADMOB_TOPIC_LIST_NATIVE_RELEASE`, `ADMOB_AUDIENCE_SWITCH_INTERSTITIAL_RELEASE` | Debug and release both use Google's **sample** IDs (test ads only). All IDs are defined only in `app/build.gradle.kts`. |
-| Firebase | Put `app/google-services.json` in place (git-ignored). The Google services plugin is applied only when the file exists. | No file. `firebase-analytics` is a dependency but does nothing without the file. |
+| Firebase (Analytics + FCM) | Put `app/google-services.json` in place (git-ignored). The Google services plugin is applied only when the file exists (`BuildConfig.FIREBASE_CONFIGURED`). | No file. Analytics and FCM are dependencies but stay off without the file. With it, the app subscribes to the FCM topic `all`. |
+| Remote config endpoint | Deploy `GET https://content.bytecraft.pk/api/v1/apps/love-paragraphs/config` (base URL in `app/build.gradle.kts`, override with gradle property `CONFIG_BASE_URL`) | Not deployed yet. The app fails open: without a response it behaves normally. |
 | Privacy policy page | Publish the policy at `https://loveparagraphs.bytecraft.pk/#privacy` (the URL Settings opens; set in `app/build.gradle.kts`, override with gradle property `PRIVACY_POLICY_URL`) | URL is set; the page must be live before release. |
 | Release signing | Keystore kept outside the repo, plus a `signingConfig` in `app/build.gradle.kts` (or sign in Android Studio) | None. `*.jks`/`*.keystore` are git-ignored. |
 | UMP consent messages | AdMob console → Privacy & messaging: create the GDPR (UK/EEA) message and, if wanted, the US state message | Splash runs UMP (`requestConsentInfoUpdate` + `loadAndShowConsentFormIfRequired`) before any ad request; ads are initialised and requested only when `canRequestAds()` is true; Settings shows "Privacy options" when `privacyOptionsRequirementStatus` is REQUIRED. |
@@ -33,7 +34,7 @@ $env:JAVA_HOME = "C:\Users\nutri\.jdks\corretto-23.0.2"; .\gradlew.bat :app:asse
 
 ## Features (MVP)
 
-- **Splash:** the launcher screen; runs consent and the App Open ad (see Ads), then opens Home.
+- **Splash:** the launcher screen; runs consent, the remote config and the App Open ad (see below), then opens Home.
 - **Home:** For Her | For Him switch (remembered), then 8 topic cards: Long Love Paragraphs,
   Goodnight, Good Morning, I'm Sorry, Miss You, Anniversary, After a Fight, Just Because.
 - **Topic list:** each preview shows 2 lines, a word count and a Short / Medium / Long badge
@@ -47,6 +48,50 @@ $env:JAVA_HOME = "C:\Users\nutri\.jdks\corretto-23.0.2"; .\gradlew.bat :app:asse
 - **Content:** 240 originally written paragraphs (2 audiences × 8 topics × 15), 61–215 words each,
   in `app/src/main/assets/paragraphs.json`. `BundledContentTest` checks the counts, lengths and
   `{name}` use.
+
+## Remote config, push and prompts
+
+**Remote config.** Splash fetches `{CONFIG_BASE_URL}apps/love-paragraphs/config` in parallel with UMP and
+the App Open request (3 s timeouts):
+
+```json
+{"maintenance":{"enabled":false,"message":""},
+ "update":{"min_version_code":1,"latest_version_code":1,"message":""},
+ "store_url":"https://play.google.com/store/apps/details?id=com.bytecraft.love.paragraphs.for.her.him.texts"}
+```
+
+The last good response is cached. Splash waits up to 3 s for a fresh answer, then uses the cache. With no
+answer and no cache it fails open. Missing fields also fail open. The checks run in this order:
+
+1. `maintenance.enabled` shows a full-screen maintenance screen with the message and "Try again".
+   "Try again" fetches again; when the server no longer blocks, the app restarts through Splash.
+2. `versionCode < min_version_code` shows a full-screen required-update screen. "Update" opens
+   `store_url` (fallback: this app's Play page). There is no way past it; back closes the app.
+3. `versionCode < latest_version_code` shows a bottom sheet on Home (Update / Later). "Later" keeps it
+   quiet for 24 h.
+
+Splash never shows the App Open ad with maintenance or a required update, and it never cuts off an open
+consent form. Code: `config/` (`ConfigDecision` holds the rules), `ui/BlockingActivity.kt`,
+`ui/PromptSheet.kt`.
+
+Debug builds only: `adb shell setprop debug.lp.config maintenance|hard|soft` forces a state on top of
+whatever config there is. Clear it with `adb shell "setprop debug.lp.config ''"`. Each Splash reads it.
+
+**Push (FCM).** This needs `google-services.json`. On start, the app creates the notification channel
+"Paragraphs" and subscribes to the topic `all`. A background push is shown by the system with the
+app's channel, icon and coral colour. A foreground push is shown by `push/ParagraphsMessagingService`.
+A tap opens the app through Splash.
+
+**Prompts after a copy or share.** A "return" is the next time the Reader comes back after a Share
+(the share sheet closed) or after a Copy once the user left the app to paste.
+
+- 1st return: Play's in-app review flow, once for good. Play decides whether the card actually shows.
+- 2nd return: on Android 13+ without the permission, a small explainer sheet. "Allow" opens the system
+  `POST_NOTIFICATIONS` request. It is asked once for good.
+
+Each return gets at most one prompt. There is no prompt while an ad, the "Ad is loading" dialog or
+another sheet is on screen; that prompt moves to a later return. Code: `prompts/`, wired in
+`ui/ReaderActivity.kt`. State is kept in `shared_prefs/prompts.xml`.
 
 ## Ads (this app's own placement)
 

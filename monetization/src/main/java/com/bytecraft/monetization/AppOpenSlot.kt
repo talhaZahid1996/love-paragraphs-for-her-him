@@ -20,6 +20,7 @@ class AppOpenSlot(private val adUnitId: String) {
     private var showing = false
 
     val isReady: Boolean get() = ad != null && !showing
+    val isShowing: Boolean get() = showing
     val isLoading: Boolean get() = loading
 
     /** The last request failed; no ad will come from it. */

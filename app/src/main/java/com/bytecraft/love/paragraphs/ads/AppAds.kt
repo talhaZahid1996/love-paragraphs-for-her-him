@@ -62,6 +62,10 @@ object AppAds {
      * "Ad is loading" dialog opens first ([AdTimings.gate]: at least 0.7 s, at most 6 s); the ad shows once
      * loaded, otherwise the dialog closes without it. Never blocks: the switch itself is done before this.
      */
+    /** True while a full-screen ad (interstitial or App Open) is on screen. Prompts never open over one. */
+    val isFullscreenAdShowing: Boolean
+        get() = audienceSwitchInterstitial.isShowing || splashAppOpen.isShowing
+
     fun onAudienceSwitched(activity: AppCompatActivity) {
         if (!ConsentGate.canRequestAds(activity) || AdGateDialog.isShowing(activity)) return
         if (!audienceSwitchGate.tryClaim()) return
