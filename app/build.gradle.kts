@@ -21,8 +21,8 @@ object SampleAdIds {
     const val INTERSTITIAL = "ca-app-pub-3940256099942544/1033173712"
 }
 
-// OWNER PLACEHOLDER: replace with the real privacy policy URL before release.
-val privacyPolicyUrl = prop("PRIVACY_POLICY_URL") ?: "https://example.com/privacy-policy-placeholder"
+// Privacy policy page (owner: make sure it is live before release). Override with gradle property PRIVACY_POLICY_URL.
+val privacyPolicyUrl = prop("PRIVACY_POLICY_URL") ?: "https://loveparagraphs.bytecraft.pk/#privacy"
 
 android {
     // Kotlin/Java namespace. It differs from the applicationId on purpose: `for` is a Java/Kotlin

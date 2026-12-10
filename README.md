@@ -26,7 +26,7 @@ $env:JAVA_HOME = "C:\Users\nutri\.jdks\corretto-23.0.2"; .\gradlew.bat :app:asse
 |---|---|---|
 | AdMob app ID + 3 ad units | `gradle.properties` (commented keys) or, better, `~/.gradle/gradle.properties`: `ADMOB_APP_ID_RELEASE`, `ADMOB_TOPIC_LIST_NATIVE_RELEASE`, `ADMOB_READER_BANNER_RELEASE`, `ADMOB_READER_EXIT_INTERSTITIAL_RELEASE` | Debug and release both use Google's **sample** IDs (test ads only). All IDs are defined only in `app/build.gradle.kts`. |
 | Firebase | Put `app/google-services.json` in place (git-ignored). The Google services plugin is applied only when the file exists. | No file. `firebase-analytics` is a dependency but does nothing without the file. |
-| Privacy policy URL | Gradle property `PRIVACY_POLICY_URL`, or change the default in `app/build.gradle.kts` | `https://example.com/privacy-policy-placeholder` |
+| Privacy policy page | Publish the policy at `https://loveparagraphs.bytecraft.pk/#privacy` (the URL Settings opens; set in `app/build.gradle.kts`, override with gradle property `PRIVACY_POLICY_URL`) | URL is set; the page must be live before release. |
 | Release signing | Keystore kept outside the repo, plus a `signingConfig` in `app/build.gradle.kts` (or sign in Android Studio) | None. `*.jks`/`*.keystore` are git-ignored. |
 | UMP consent messages | AdMob console → Privacy & messaging: create the GDPR (UK/EEA) message and, if wanted, the US state message | The app already runs the UMP flow at launch and offers "Privacy options" in Settings when UMP requires it. |
 | Store listing | Play Console | See "Store listing" below. |
