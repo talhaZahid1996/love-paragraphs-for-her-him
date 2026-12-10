@@ -10,7 +10,6 @@ import com.bytecraft.love.paragraphs.data.Audience
 import com.bytecraft.love.paragraphs.data.Paragraph
 import com.bytecraft.love.paragraphs.data.ParagraphFilter
 import com.bytecraft.love.paragraphs.data.ParagraphRepository
-import com.bytecraft.love.paragraphs.data.Topic
 import com.bytecraft.love.paragraphs.data.UserPrefs
 import com.bytecraft.love.paragraphs.databinding.ActivityListBinding
 import com.bytecraft.monetization.SlotNativeAds
@@ -21,7 +20,7 @@ class TopicActivity : AppCompatActivity() {
     private lateinit var binding: ActivityListBinding
     private lateinit var prefs: UserPrefs
     private lateinit var audience: Audience
-    private lateinit var topic: Topic
+    private lateinit var topicKey: String
     private lateinit var nativeAds: SlotNativeAds
     private lateinit var adapter: ParagraphListAdapter
     private var items: List<Paragraph> = emptyList()
@@ -33,23 +32,24 @@ class TopicActivity : AppCompatActivity() {
         setContentView(binding.root)
         prefs = UserPrefs(this)
         audience = Audience.fromKey(intent.getStringExtra(EXTRA_AUDIENCE))
-        topic = Topic.fromKey(intent.getStringExtra(EXTRA_TOPIC)) ?: Topic.LONG_LOVE
+        topicKey = intent.getStringExtra(EXTRA_TOPIC).orEmpty()
 
-        binding.toolbar.setTitle(topic.title)
         binding.toolbar.setSubtitle(audience.label)
         binding.toolbar.setNavigationOnClickListener { finish() }
 
         nativeAds = SlotNativeAds(BuildConfig.AD_UNIT_TOPIC_LIST_NATIVE, maxAds = 4) { slot -> adapter.onAdReady(slot) }
         adapter = ParagraphListAdapter(nativeAds) { p ->
-            startActivity(ReaderActivity.forTopic(this, audience, topic, p.id))
+            startActivity(ReaderActivity.forTopic(this, audience, topicKey, p.id))
         }
         binding.list.layoutManager = LinearLayoutManager(this)
         binding.list.adapter = adapter
         binding.loading.show()
-        ParagraphRepository.preload(this) { all ->
-            val forTopic = ParagraphFilter.forTopic(all, audience, topic)
+        ParagraphRepository.preload(this) { content ->
+            val forTopic = ParagraphFilter.forTopic(content.paragraphs, audience, topicKey)
+            val title = content.topic(topicKey)?.title.orEmpty()
             runOnUiThread {
                 if (isDestroyed) return@runOnUiThread
+                binding.toolbar.title = title
                 items = forTopic
                 loaded = true
                 binding.loading.hide()
@@ -75,9 +75,9 @@ class TopicActivity : AppCompatActivity() {
         private const val EXTRA_AUDIENCE = "audience"
         private const val EXTRA_TOPIC = "topic"
 
-        fun intent(context: Context, audience: Audience, topic: Topic): Intent =
+        fun intent(context: Context, audience: Audience, topicKey: String): Intent =
             Intent(context, TopicActivity::class.java)
                 .putExtra(EXTRA_AUDIENCE, audience.key)
-                .putExtra(EXTRA_TOPIC, topic.key)
+                .putExtra(EXTRA_TOPIC, topicKey)
     }
 }

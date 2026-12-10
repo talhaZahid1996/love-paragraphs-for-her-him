@@ -2,7 +2,7 @@
 
 Android app (launcher name **Paragraphs**) for US / UK / CA / AU users looking for long love texts:
 paragraphs for her, paragraphs for him, goodnight and good morning paragraphs, apologies, and more.
-It is offline and has no accounts and no backend.
+It works offline and has no accounts. Content comes from the Bytecraft content API, with a bundled copy for offline use.
 
 - Package / applicationId: `com.bytecraft.love.paragraphs.for.her.him.texts`
 - Kotlin namespace: `com.bytecraft.love.paragraphs`. `for` is a Java/Kotlin keyword, so it cannot be a
@@ -45,9 +45,38 @@ $env:JAVA_HOME = "C:\Users\nutri\.jdks\corretto-23.0.2"; .\gradlew.bat :app:asse
   Without a name the text uses "love", capitalised at the start of a sentence.
 - **Favourites:** opened from the heart icon on Home's toolbar. Covers both audiences.
 - **Settings:** rate, share app, privacy policy, privacy options (only when UMP requires it), version.
-- **Content:** 240 originally written paragraphs (2 audiences × 8 topics × 15), 61–215 words each,
-  in `app/src/main/assets/paragraphs.json`. `BundledContentTest` checks the counts, lengths and
-  `{name}` use.
+- **Content:** 240 originally written paragraphs (2 audiences × 8 topics × 15), 61–215 words each.
+  They are served by the content API and also bundled in `app/src/main/assets/paragraphs.json` (the
+  offline / first-launch copy). `BundledContentTest` checks the bundle's counts, lengths and `{name}`
+  use. See "Content API" below.
+
+## Content API
+
+`GET {CONFIG_BASE_URL}apps/love-paragraphs/content` (live, version 3). The contract is in the backend
+repo, `docs/API_CONTRACT.md`, section "Content document". Topics are the API categories, and the
+audience is `attributes.audience`. The length badge is still computed from the word count.
+
+- **Load (never waits on the network):** the cached API response if it is still valid, otherwise the
+  bundled JSON. It is loaded once per process and kept in memory (`data/ParagraphRepository.kt`,
+  `ContentRules.choose`).
+- **Refresh:** Splash starts it once per process, in the background. It is not part of the 12 s App
+  Open cap, and nothing waits for it.
+  - The request sends `If-None-Match` with the saved ETag.
+  - `304` keeps the cache.
+  - `200` is validated, then written atomically (`files/content_api.json` via `AtomicFile`). The ETag
+    is saved after the write. The new content is used from the next app start.
+  - `404`, errors, timeouts and invalid JSON keep what the app has (`data/ContentRefresh.kt`,
+    `ContentStore.kt`).
+- **Parsing:** unknown keys are ignored. An invalid category or item is skipped: no id, no text,
+  unknown category, unknown audience, or a duplicate id. A document from another app, or with no valid
+  item, is rejected as a whole (`data/ApiContentParser.kt`).
+- **Topics on Home:** the API categories' names, subtitles and order. A topic with no paragraphs for
+  the chosen audience is hidden. A topic the app has no art for gets a generic shape.
+- **Favourites:** these are keyed by the item id. The live API uses the same 240 ids as the bundle, so
+  nothing changes today. If an id ever changes, a saved favourite is mapped to the API item with the
+  same text (`ContentRules.migrateFavourites`).
+- **Tests:** `ApiContentTest` parses the contract example and a saved copy of the live response
+  (`app/src/test/resources/`).
 
 ## Remote config, push and prompts
 

@@ -22,7 +22,6 @@ import com.bytecraft.love.paragraphs.data.Audience
 import com.bytecraft.love.paragraphs.data.Paragraph
 import com.bytecraft.love.paragraphs.data.ParagraphFilter
 import com.bytecraft.love.paragraphs.data.ParagraphRepository
-import com.bytecraft.love.paragraphs.data.Topic
 import com.bytecraft.love.paragraphs.data.UserPrefs
 import com.bytecraft.love.paragraphs.databinding.ActivityReaderBinding
 import com.bytecraft.love.paragraphs.prompts.ActionReturnTracker
@@ -59,12 +58,13 @@ class ReaderActivity : AppCompatActivity() {
         setContentView(binding.root)
         prefs = UserPrefs(this)
 
-        val all = ParagraphRepository.all(this)
-        val topic = Topic.fromKey(intent.getStringExtra(EXTRA_TOPIC))
-        if (topic != null) {
+        val content = ParagraphRepository.content(this)
+        val all = content.paragraphs
+        val topicKey = intent.getStringExtra(EXTRA_TOPIC)
+        if (topicKey != null) {
             val audience = Audience.fromKey(intent.getStringExtra(EXTRA_AUDIENCE))
-            items = ParagraphFilter.forTopic(all, audience, topic)
-            binding.toolbar.setTitle(topic.title)
+            items = ParagraphFilter.forTopic(all, audience, topicKey)
+            binding.toolbar.title = content.topic(topicKey)?.title.orEmpty()
             binding.toolbar.setSubtitle(audience.label)
         } else {
             val ids = intent.getStringArrayExtra(EXTRA_IDS).orEmpty().toSet()
@@ -248,10 +248,10 @@ class ReaderActivity : AppCompatActivity() {
         private const val STATE_INDEX = "index"
         private const val PROMPT_DELAY_MS = 600L
 
-        fun forTopic(context: Context, audience: Audience, topic: Topic, startId: String): Intent =
+        fun forTopic(context: Context, audience: Audience, topicKey: String, startId: String): Intent =
             Intent(context, ReaderActivity::class.java)
                 .putExtra(EXTRA_AUDIENCE, audience.key)
-                .putExtra(EXTRA_TOPIC, topic.key)
+                .putExtra(EXTRA_TOPIC, topicKey)
                 .putExtra(EXTRA_START_ID, startId)
 
         fun forFavourites(context: Context, ids: List<String>, startId: String): Intent =

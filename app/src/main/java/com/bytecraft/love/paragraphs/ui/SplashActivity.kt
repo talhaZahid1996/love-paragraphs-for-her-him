@@ -15,6 +15,7 @@ import com.bytecraft.love.paragraphs.config.AppConfig
 import com.bytecraft.love.paragraphs.config.ConfigDecision
 import com.bytecraft.love.paragraphs.config.ConfigFetch
 import com.bytecraft.love.paragraphs.config.StartupGate
+import com.bytecraft.love.paragraphs.data.ContentRefresh
 import com.bytecraft.love.paragraphs.databinding.ActivitySplashBinding
 import com.bytecraft.monetization.ConsentGate
 
@@ -101,6 +102,8 @@ class SplashActivity : AppCompatActivity() {
         })
         startedAt = SystemClock.elapsedRealtime()
         configFetch = ConfigFetch(this).start()
+        // Content refresh runs on its own; nothing waits for it (not part of the 12 s cap).
+        ContentRefresh.startOnce(this)
         AppAds.start(this, object : ConsentGate.Listener {
             override fun onAdsAllowed() {
                 adsAllowed = true

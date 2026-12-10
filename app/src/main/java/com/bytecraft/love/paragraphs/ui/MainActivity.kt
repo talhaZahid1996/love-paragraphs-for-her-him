@@ -14,6 +14,7 @@ import com.bytecraft.love.paragraphs.config.ConfigDecision
 import com.bytecraft.love.paragraphs.config.SoftUpdatePrefs
 import com.bytecraft.love.paragraphs.config.StoreLink
 import com.bytecraft.love.paragraphs.data.Audience
+import com.bytecraft.love.paragraphs.data.Content
 import com.bytecraft.love.paragraphs.data.ParagraphFilter
 import com.bytecraft.love.paragraphs.data.ParagraphRepository
 import com.bytecraft.love.paragraphs.data.Topic
@@ -46,12 +47,8 @@ class MainActivity : AppCompatActivity() {
         binding.topicList.layoutManager = LinearLayoutManager(this)
         binding.topicList.adapter = ConcatAdapter(HeaderAdapter(), topicAdapter)
 
-        ParagraphRepository.preload(this) { all ->
-            runOnUiThread {
-                if (!isDestroyed) topicAdapter.setCounts(all.let { list ->
-                    Audience.entries.associateWith { ParagraphFilter.countsByTopic(list, it) }
-                })
-            }
+        ParagraphRepository.preload(this) { content ->
+            runOnUiThread { if (!isDestroyed) topicAdapter.setContent(content) }
         }
 
         // Normally Splash already ran UMP; after a process restore straight into Home this runs it once.
@@ -100,35 +97,45 @@ class MainActivity : AppCompatActivity() {
     }
 
     private inner class TopicAdapter : RecyclerView.Adapter<TopicAdapter.Holder>() {
-        private var counts: Map<Audience, Map<Topic, Int>> = emptyMap()
+        private var content: Content? = null
+        private var counts: Map<String, Int> = emptyMap()
+        private var topics: List<Topic> = emptyList()
 
-        fun setCounts(value: Map<Audience, Map<Topic, Int>>) {
-            counts = value
+        fun setContent(value: Content) {
+            content = value
             refresh()
         }
 
-        fun refresh() = notifyItemRangeChanged(0, itemCount)
+        /** Topics in content order for the chosen audience; a topic with no paragraphs for it is hidden. */
+        @android.annotation.SuppressLint("NotifyDataSetChanged") // the whole list can change on a switch
+        fun refresh() {
+            val c = content ?: return
+            counts = ParagraphFilter.countsByTopic(c.paragraphs, prefs.audience)
+            topics = ParagraphFilter.visibleTopics(c, prefs.audience)
+            notifyDataSetChanged()
+        }
 
-        override fun getItemCount() = Topic.entries.size
+        override fun getItemCount() = topics.size
 
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) =
             Holder(ItemTopicBinding.inflate(LayoutInflater.from(parent.context), parent, false))
 
-        override fun onBindViewHolder(holder: Holder, position: Int) = holder.bind(Topic.entries[position], position)
+        override fun onBindViewHolder(holder: Holder, position: Int) = holder.bind(topics[position], position)
 
         inner class Holder(private val b: ItemTopicBinding) : RecyclerView.ViewHolder(b.root) {
             fun bind(topic: Topic, position: Int) {
                 b.topicNumber.text = getString(R.string.topic_number, position + 1)
                 b.topicNumber.background = Expressive.shapeDrawable(
-                    Expressive.shapeFor(topic),
+                    Expressive.shapeFor(topic.key),
                     getColor(R.color.coral_soft)
                 )
-                b.topicTitle.setText(topic.title)
-                b.topicBlurb.setText(topic.blurb)
-                val count = counts[prefs.audience]?.get(topic)
+                b.topicTitle.text = topic.title
+                b.topicBlurb.text = topic.blurb
+                b.topicBlurb.visibility = if (topic.blurb.isBlank()) android.view.View.GONE else android.view.View.VISIBLE
+                val count = counts[topic.key]
                 b.topicCount.text = count?.let { resources.getQuantityString(R.plurals.topic_count, it, it) }.orEmpty()
                 b.root.setOnClickListener {
-                    startActivity(TopicActivity.intent(this@MainActivity, prefs.audience, topic))
+                    startActivity(TopicActivity.intent(this@MainActivity, prefs.audience, topic.key))
                 }
             }
         }

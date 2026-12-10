@@ -9,11 +9,21 @@ enum class Audience(val key: String, @StringRes val label: Int) {
 
     companion object {
         fun fromKey(key: String?): Audience = entries.firstOrNull { it.key == key } ?: HER
+
+        /** Null for an unknown value (the item is then skipped). */
+        fun parse(key: String?): Audience? = entries.firstOrNull { it.key == key }
     }
 }
 
-/** Home order = declaration order. [key] is the `topic` value in assets/paragraphs.json. */
-enum class Topic(val key: String, @StringRes val title: Int, @StringRes val blurb: Int) {
+/**
+ * A topic as the app shows it. With API content the title / blurb come from the API categories
+ * (`name` / `subtitle`) in the API's order; with the bundled JSON they come from [KnownTopic].
+ * A topic the app has no art for still works (generic shape on Home).
+ */
+data class Topic(val key: String, val title: String, val blurb: String)
+
+/** The eight launch topics: bundled-content titles (strings.xml) and their Home order. */
+enum class KnownTopic(val key: String, @StringRes val title: Int, @StringRes val blurb: Int) {
     LONG_LOVE("long_love", R.string.topic_long_love, R.string.topic_long_love_blurb),
     GOODNIGHT("goodnight", R.string.topic_goodnight, R.string.topic_goodnight_blurb),
     GOOD_MORNING("good_morning", R.string.topic_good_morning, R.string.topic_good_morning_blurb),
@@ -24,7 +34,7 @@ enum class Topic(val key: String, @StringRes val title: Int, @StringRes val blur
     JUST_BECAUSE("just_because", R.string.topic_just_because, R.string.topic_just_because_blurb);
 
     companion object {
-        fun fromKey(key: String?): Topic? = entries.firstOrNull { it.key == key }
+        fun fromKey(key: String?): KnownTopic? = entries.firstOrNull { it.key == key }
     }
 }
 
@@ -48,7 +58,8 @@ enum class LengthBadge(@StringRes val label: Int) {
 data class Paragraph(
     val id: String,
     val audience: Audience,
-    val topic: Topic,
+    /** A [Topic.key]. */
+    val topic: String,
     /** Raw text with `{name}` placeholders; render through NameInserter. */
     val text: String
 ) {

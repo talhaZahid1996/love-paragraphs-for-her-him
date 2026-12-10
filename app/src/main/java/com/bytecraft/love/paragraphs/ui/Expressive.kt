@@ -17,7 +17,7 @@ import androidx.graphics.shapes.CornerRounding
 import androidx.graphics.shapes.RoundedPolygon
 import androidx.graphics.shapes.star
 import androidx.graphics.shapes.toPath
-import com.bytecraft.love.paragraphs.data.Topic
+import com.bytecraft.love.paragraphs.data.KnownTopic
 import com.google.android.material.motion.MotionUtils
 import com.google.android.material.R as MaterialR
 
@@ -28,15 +28,17 @@ object Expressive {
      * One expressive polygon per topic, behind the topic number on Home. Built with the public
      * androidx.graphics.shapes API (MDC's MaterialShapes presets are library-internal in 1.14.0).
      */
-    fun shapeFor(topic: Topic): RoundedPolygon = when (topic) {
-        Topic.LONG_LOVE -> RoundedPolygon.star(8, innerRadius = 0.78f, rounding = CornerRounding(0.15f))
-        Topic.GOODNIGHT -> RoundedPolygon.star(6, innerRadius = 0.8f, rounding = CornerRounding(0.2f))
-        Topic.GOOD_MORNING -> RoundedPolygon.star(12, innerRadius = 0.82f, rounding = CornerRounding(0.08f))
-        Topic.SORRY -> RoundedPolygon(4, rounding = CornerRounding(0.35f))
-        Topic.MISS_YOU -> RoundedPolygon.star(4, innerRadius = 0.6f, rounding = CornerRounding(0.35f))
-        Topic.ANNIVERSARY -> RoundedPolygon.star(5, innerRadius = 0.7f, rounding = CornerRounding(0.25f))
-        Topic.AFTER_FIGHT -> RoundedPolygon(6, rounding = CornerRounding(0.25f))
-        Topic.JUST_BECAUSE -> RoundedPolygon.star(9, innerRadius = 0.8f, rounding = CornerRounding(0.15f))
+    fun shapeFor(topicKey: String): RoundedPolygon = when (KnownTopic.fromKey(topicKey)) {
+        KnownTopic.LONG_LOVE -> RoundedPolygon.star(8, innerRadius = 0.78f, rounding = CornerRounding(0.15f))
+        KnownTopic.GOODNIGHT -> RoundedPolygon.star(6, innerRadius = 0.8f, rounding = CornerRounding(0.2f))
+        KnownTopic.GOOD_MORNING -> RoundedPolygon.star(12, innerRadius = 0.82f, rounding = CornerRounding(0.08f))
+        KnownTopic.SORRY -> RoundedPolygon(4, rounding = CornerRounding(0.35f))
+        KnownTopic.MISS_YOU -> RoundedPolygon.star(4, innerRadius = 0.6f, rounding = CornerRounding(0.35f))
+        KnownTopic.ANNIVERSARY -> RoundedPolygon.star(5, innerRadius = 0.7f, rounding = CornerRounding(0.25f))
+        KnownTopic.AFTER_FIGHT -> RoundedPolygon(6, rounding = CornerRounding(0.25f))
+        KnownTopic.JUST_BECAUSE -> RoundedPolygon.star(9, innerRadius = 0.8f, rounding = CornerRounding(0.15f))
+        // A topic added later in the API: one generic soft star.
+        null -> RoundedPolygon.star(7, innerRadius = 0.76f, rounding = CornerRounding(0.2f))
     }
 
     fun shapeDrawable(polygon: RoundedPolygon, color: Int): Drawable = PolygonDrawable(polygon.normalized(), color)

@@ -20,6 +20,8 @@ class UserPrefs(context: Context) {
 
     fun isFavourite(id: String): Boolean = id in favouriteIds
 
+    fun replaceFavourites(ids: Set<String>) = prefs.edit { putStringSet(KEY_FAVOURITES, ids.toSet()) }
+
     /** Returns the new state. */
     fun toggleFavourite(id: String): Boolean {
         val current = favouriteIds.toMutableSet()

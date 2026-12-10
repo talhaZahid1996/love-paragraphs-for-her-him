@@ -35,9 +35,9 @@ class FavouritesActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         binding.loading.show()
-        ParagraphRepository.preload(this) { all ->
+        ParagraphRepository.preload(this) { content ->
             val favouriteIds = prefs.favouriteIds
-            val favourites = ParagraphFilter.favourites(all, favouriteIds)
+            val favourites = ParagraphFilter.favourites(content.paragraphs, favouriteIds)
             runOnUiThread {
                 if (isDestroyed) return@runOnUiThread
                 binding.loading.hide()
