@@ -95,6 +95,8 @@ dependencies {
     implementation(libs.androidx.appcompat)
     implementation(libs.androidx.activity)
     implementation(libs.material)
+    implementation(libs.androidx.dynamicanimation)
+    implementation(libs.androidx.graphics.shapes)
     implementation(libs.androidx.constraintlayout)
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.analytics)

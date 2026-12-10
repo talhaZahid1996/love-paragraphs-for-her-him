@@ -37,8 +37,9 @@ $env:JAVA_HOME = "C:\Users\nutri\.jdks\corretto-23.0.2"; .\gradlew.bat :app:asse
   Goodnight, Good Morning, I'm Sorry, Miss You, Anniversary, After a Fight, Just Because.
 - **Topic list:** each preview shows 2 lines, a word count and a Short / Medium / Long badge
   (≤100 / ≤170 / more words).
-- **Reader:** the full paragraph in Lora serif, with Copy, Share (opens the share sheet directly),
-  Favourite, Previous / Next and an optional "Their name" field that fills `{name}` in the text.
+- **Reader:** the full paragraph in Lora serif with an optional "Their name" field that fills
+  `{name}` in the text. Previous, Copy, Favourite and Next sit in a floating toolbar, next to a coral
+  Share FAB that opens the share sheet directly.
   Without a name the text uses "love", capitalised at the start of a sentence.
 - **Favourites:** opened from the heart icon on Home's toolbar. Covers both audiences.
 - **Settings:** rate, share app, privacy policy, privacy options (only when UMP requires it), version.
@@ -61,7 +62,21 @@ Share and the share sheet.
 (`AdsSdk`, background thread, only after UMP allows ads), one consent owner (`ConsentGate`), and
 one class per format. It has no Remote Config, analytics or mediation yet.
 
-## Design
+## Design (Material 3 Expressive, XML Views)
+
+Material Components 1.14.0 (newest stable; it ships the Expressive theme and widgets for Views):
+
+- Theme parent `Theme.Material3Expressive.Light.NoActionBar`, with the app's own colours on top.
+- For Her | For Him: a connected button group (`Widget.Material3Expressive.MaterialButtonToggleGroup`).
+- Topic cards: an asymmetric "note" corner shape, and each topic number sits in its own rounded
+  polygon (heart-like cookie, sun, clover, flower, …). The polygons are drawn with
+  `androidx.graphics.shapes`, because MDC's `MaterialShapes` presets are `@RestrictTo` in 1.14.0
+  and fail lint.
+- Reader: `FloatingToolbarLayout` plus `Widget.Material3Expressive.FloatingActionButton.Medium`.
+- Topic and Favourites lists show `LoadingIndicator` (contained) while content loads off the main thread.
+- Spring motion: the paragraph springs in on Next / Previous and the favourite heart pops. Both use
+  the theme's `motionSpringDefaultSpatial` token through `MotionUtils.resolveThemeSpringForce`.
+
 
 A "notes / letter" look: cream paper (`#FAF5EC`), charcoal ink (`#2A2826`), one coral accent
 (`#E2574A`), Lora serif for paragraphs and titles, Inter for the UI (both SIL OFL 1.1, licences in

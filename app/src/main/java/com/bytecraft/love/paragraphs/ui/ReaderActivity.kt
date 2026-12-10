@@ -25,7 +25,7 @@ import com.bytecraft.monetization.AnchoredBanner
 
 /**
  * Full paragraph in reading style with Copy / Share / Favourite / Previous / Next and the optional
- * name field. Ads: the adaptive banner at the bottom, and the session's single interstitial when
+ * name field. Controls sit in a Material 3 Expressive floating toolbar with a Share FAB. Ads: the adaptive banner at the bottom, and the session's single interstitial when
  * leaving back to a topic list (see ReaderExitInterstitialPolicy). Share opens the share sheet
  * directly; nothing is shown in between.
  */
@@ -77,12 +77,8 @@ class ReaderActivity : AppCompatActivity() {
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() = leave()
         })
-        binding.toolbar.setOnMenuItemClickListener { item ->
-            if (item.itemId == R.id.menuFavourite) toggleFavourite()
-            true
-        }
-
         binding.btnPrevious.setOnClickListener { move(-1) }
+        binding.btnFavourite.setOnClickListener { toggleFavourite() }
         binding.btnNext.setOnClickListener { move(+1) }
         binding.btnCopy.setOnClickListener { copy() }
         binding.btnShare.setOnClickListener { share() }
@@ -114,6 +110,8 @@ class ReaderActivity : AppCompatActivity() {
         index = target
         render()
         binding.scroll.scrollTo(0, 0)
+        // Expressive spring motion: the new page slides in from the side it came from.
+        Expressive.springIn(binding.paragraph, delta * resources.displayMetrics.density * 32f)
     }
 
     private fun render() {
@@ -134,10 +132,13 @@ class ReaderActivity : AppCompatActivity() {
 
     private fun renderFavourite() {
         val p = current ?: return
-        val item = binding.toolbar.menu.findItem(R.id.menuFavourite) ?: return
+        val button = binding.btnFavourite
         val favourite = prefs.isFavourite(p.id)
-        item.setIcon(if (favourite) R.drawable.ic_heart_filled else R.drawable.ic_heart)
-        item.title = getString(if (favourite) R.string.action_unfavourite else R.string.action_favourite)
+        button.setIconResource(if (favourite) R.drawable.ic_heart_filled else R.drawable.ic_heart)
+        button.iconTint = getColorStateList(if (favourite) R.color.coral else R.color.action_text)
+        val label = getString(if (favourite) R.string.action_unfavourite else R.string.action_favourite)
+        button.contentDescription = label
+        button.tooltipText = label
     }
 
     private fun finalText(p: Paragraph): String = NameInserter.apply(p.text, prefs.partnerName)
@@ -146,6 +147,7 @@ class ReaderActivity : AppCompatActivity() {
         val p = current ?: return
         val now = prefs.toggleFavourite(p.id)
         renderFavourite()
+        Expressive.pop(binding.btnFavourite)
         Toast.makeText(
             this,
             if (now) R.string.saved_to_favourites else R.string.removed_from_favourites,

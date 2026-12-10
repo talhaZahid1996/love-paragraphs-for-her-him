@@ -91,6 +91,10 @@ class MainActivity : AppCompatActivity() {
         inner class Holder(private val b: ItemTopicBinding) : RecyclerView.ViewHolder(b.root) {
             fun bind(topic: Topic, position: Int) {
                 b.topicNumber.text = getString(R.string.topic_number, position + 1)
+                b.topicNumber.background = Expressive.shapeDrawable(
+                    Expressive.shapeFor(topic),
+                    getColor(R.color.coral_soft)
+                )
                 b.topicTitle.setText(topic.title)
                 b.topicBlurb.setText(topic.blurb)
                 val count = counts[prefs.audience]?.get(topic)

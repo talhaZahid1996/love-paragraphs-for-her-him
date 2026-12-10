@@ -5,7 +5,11 @@ kotlin = "2.4.0"
 coreKtx = "1.19.0"
 junit = "4.13.2"
 appcompat = "1.7.1"
+# Newest stable MDC-Android; has the Material 3 Expressive theme, button groups, floating toolbar,
+# loading indicator and MaterialShapes for XML Views.
 material = "1.14.0"
+dynamicanimation = "1.1.0"
+graphicsShapes = "1.0.1"
 activity = "1.13.0"
 constraintlayout = "2.2.1"
 adsMobileSdk = "1.4.0"
@@ -22,6 +26,8 @@ androidx-appcompat = { group = "androidx.appcompat", name = "appcompat", version
 material = { group = "com.google.android.material", name = "material", version.ref = "material" }
 androidx-activity = { group = "androidx.activity", name = "activity", version.ref = "activity" }
 androidx-constraintlayout = { group = "androidx.constraintlayout", name = "constraintlayout", version.ref = "constraintlayout" }
+androidx-dynamicanimation = { group = "androidx.dynamicanimation", name = "dynamicanimation", version.ref = "dynamicanimation" }
+androidx-graphics-shapes = { group = "androidx.graphics", name = "graphics-shapes", version.ref = "graphicsShapes" }
 ads-mobile-sdk = { module = "com.google.android.libraries.ads.mobile.sdk:ads-mobile-sdk", version.ref = "adsMobileSdk" }
 user-messaging-platform = { group = "com.google.android.ump", name = "user-messaging-platform", version.ref = "userMessagingPlatform" }
 kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }

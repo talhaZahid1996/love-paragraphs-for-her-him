@@ -34,9 +34,17 @@ class FavouritesActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
-        val favourites = ParagraphFilter.favourites(ParagraphRepository.all(this), prefs.favouriteIds)
-        ids = favourites.map { it.id }
-        adapter.submit(favourites, prefs.partnerName, prefs.favouriteIds)
-        binding.emptyState.visibility = if (favourites.isEmpty()) View.VISIBLE else View.GONE
+        binding.loading.show()
+        ParagraphRepository.preload(this) { all ->
+            val favouriteIds = prefs.favouriteIds
+            val favourites = ParagraphFilter.favourites(all, favouriteIds)
+            runOnUiThread {
+                if (isDestroyed) return@runOnUiThread
+                binding.loading.hide()
+                ids = favourites.map { it.id }
+                adapter.submit(favourites, prefs.partnerName, favouriteIds)
+                binding.emptyState.visibility = if (favourites.isEmpty()) View.VISIBLE else View.GONE
+            }
+        }
     }
 }

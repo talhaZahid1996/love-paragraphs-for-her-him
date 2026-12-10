@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <style name="Theme.Paragraphs" parent="Theme.Material3.Light.NoActionBar">
+    <style name="Theme.Paragraphs" parent="Theme.Material3Expressive.Light.NoActionBar">
         <item name="colorPrimary">@color/coral</item>
         <item name="colorOnPrimary">@color/paper_card</item>
         <item name="colorPrimaryContainer">@color/coral_soft</item>
@@ -23,7 +23,7 @@
         <item name="toolbarStyle">@style/Widget.Paragraphs.Toolbar</item>
     </style>
 
-    <style name="Widget.Paragraphs.Toolbar" parent="Widget.Material3.Toolbar">
+    <style name="Widget.Paragraphs.Toolbar" parent="Widget.Material3Expressive.Toolbar">
         <item name="android:background">@color/paper</item>
         <item name="titleTextAppearance">@style/TextAppearance.Paragraphs.ToolbarTitle</item>
         <item name="subtitleTextAppearance">@style/TextAppearance.Paragraphs.ToolbarSubtitle</item>
@@ -56,7 +56,7 @@
         <item name="android:textAllCaps">true</item>
     </style>
 
-    <style name="Widget.Paragraphs.Segment" parent="Widget.Material3.Button.OutlinedButton">
+    <style name="Widget.Paragraphs.Segment" parent="Widget.Material3Expressive.Button.OutlinedButton">
         <item name="backgroundTint">@color/segment_bg</item>
         <item name="android:textColor">@color/segment_text</item>
         <item name="strokeColor">@color/ink</item>
@@ -69,16 +69,38 @@
         <item name="rippleColor">@color/coral_soft</item>
     </style>
 
-    <style name="Widget.Paragraphs.Action" parent="Widget.Material3.Button.TextButton.Icon">
-        <item name="android:textColor">@color/action_text</item>
+    <!-- Reader floating toolbar (Material 3 Expressive). -->
+    <style name="Widget.Paragraphs.FloatingToolbar" parent="Widget.Material3.FloatingToolbar">
+        <item name="backgroundTint">@color/paper_card</item>
+        <item name="marginBottomSystemWindowInsets">false</item>
+        <item name="marginLeftSystemWindowInsets">false</item>
+        <item name="marginRightSystemWindowInsets">false</item>
+        <item name="marginTopSystemWindowInsets">false</item>
+    </style>
+
+    <style name="Widget.Paragraphs.ToolbarIcon" parent="Widget.Material3.FloatingToolbar.IconButton">
         <item name="iconTint">@color/action_text</item>
-        <item name="android:fontFamily">@font/inter_medium</item>
-        <item name="android:textSize">13sp</item>
-        <item name="iconGravity">top</item>
-        <item name="iconPadding">4dp</item>
-        <item name="android:paddingStart">4dp</item>
-        <item name="android:paddingEnd">4dp</item>
         <item name="rippleColor">@color/coral_soft</item>
+    </style>
+
+    <style name="Widget.Paragraphs.ShareFab" parent="Widget.Material3Expressive.FloatingActionButton.Medium">
+        <item name="backgroundTint">@color/coral</item>
+        <item name="tint">@color/paper_card</item>
+        <item name="rippleColor">@color/coral_dark</item>
+    </style>
+
+    <style name="Widget.Paragraphs.LoadingIndicator" parent="Widget.Material3.LoadingIndicator.Contained">
+        <item name="indicatorColor">@color/coral</item>
+        <item name="containerColor">@color/coral_soft</item>
+    </style>
+
+    <!-- Expressive asymmetric card shape: one big rounded corner, like a folded note. -->
+    <style name="ShapeAppearance.Paragraphs.NoteCard" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSizeTopLeft">28dp</item>
+        <item name="cornerSizeTopRight">12dp</item>
+        <item name="cornerSizeBottomRight">28dp</item>
+        <item name="cornerSizeBottomLeft">12dp</item>
     </style>
 
     <style name="Theme.Paragraphs.Launch" parent="Theme.Paragraphs" />

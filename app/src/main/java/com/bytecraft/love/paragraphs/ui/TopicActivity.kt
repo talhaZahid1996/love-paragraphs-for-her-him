@@ -25,6 +25,7 @@ class TopicActivity : AppCompatActivity() {
     private lateinit var nativeAds: SlotNativeAds
     private lateinit var adapter: ParagraphListAdapter
     private var items: List<Paragraph> = emptyList()
+    private var loaded = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -44,14 +45,26 @@ class TopicActivity : AppCompatActivity() {
         }
         binding.list.layoutManager = LinearLayoutManager(this)
         binding.list.adapter = adapter
-        items = ParagraphFilter.forTopic(ParagraphRepository.all(this), audience, topic)
+        binding.loading.show()
+        ParagraphRepository.preload(this) { all ->
+            val forTopic = ParagraphFilter.forTopic(all, audience, topic)
+            runOnUiThread {
+                if (isDestroyed) return@runOnUiThread
+                items = forTopic
+                loaded = true
+                binding.loading.hide()
+                submit()
+            }
+        }
     }
 
     override fun onResume() {
         super.onResume()
         // The name or favourites may have changed in the Reader.
-        adapter.submit(items, prefs.partnerName, prefs.favouriteIds)
+        if (loaded) submit()
     }
+
+    private fun submit() = adapter.submit(items, prefs.partnerName, prefs.favouriteIds)
 
     override fun onDestroy() {
         nativeAds.destroy()

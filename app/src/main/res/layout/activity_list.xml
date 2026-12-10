@@ -28,6 +28,16 @@
             android:paddingEnd="@dimen/gutter"
             android:paddingBottom="24dp" />
 
+        <!-- Material 3 Expressive loading indicator while the bundled content is read. -->
+        <com.google.android.material.loadingindicator.LoadingIndicator
+            android:id="@+id/loading"
+            style="@style/Widget.Paragraphs.LoadingIndicator"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:visibility="gone"
+            app:showDelay="250" />
+
         <LinearLayout
             android:id="@+id/emptyState"
             android:layout_width="match_parent"
