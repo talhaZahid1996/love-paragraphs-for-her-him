@@ -1,26 +1,48 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
 }
 
-// Firebase is optional until the owner adds app/google-services.json (never committed). Without it the
-// build still works; Analytics and FCM stay off (BuildConfig.FIREBASE_CONFIGURED = false).
+// Firebase (Analytics, FCM, Crashlytics) needs app/google-services.json (git-ignored, never committed).
+// Without it the build still works and Firebase stays off (BuildConfig.FIREBASE_CONFIGURED = false).
 val firebaseConfigured = file("google-services.json").exists()
 if (firebaseConfigured) {
     apply(plugin = "com.google.gms.google-services")
+    apply(plugin = "com.google.firebase.crashlytics")
 }
+
+// Release signing: the upload key lives outside the repo; its path and passwords are read from the
+// git-ignored local.properties (RELEASE_KEYSTORE, RELEASE_KEY_ALIAS, RELEASE_STORE_PASSWORD,
+// RELEASE_KEY_PASSWORD). Without all four (and the keystore file) the release build is unsigned.
+val localProps = Properties().apply {
+    val f = rootProject.file("local.properties")
+    if (f.exists()) f.inputStream().use { load(it) }
+}
+val releaseSigning: Map<String, String>? = listOf(
+    "RELEASE_KEYSTORE", "RELEASE_KEY_ALIAS", "RELEASE_STORE_PASSWORD", "RELEASE_KEY_PASSWORD"
+).associateWith { localProps.getProperty(it).orEmpty().trim() }
+    .takeIf { m -> m.values.all { it.isNotEmpty() } && file(m.getValue("RELEASE_KEYSTORE")).exists() }
 
 fun prop(key: String): String? = providers.gradleProperty(key).orNull
 
 // ------------------------------------------------------------------------------------------------
-// AdMob IDs: the ONE place they are defined. Debug = Google's public sample IDs (test ads).
-// Release = gradle properties ADMOB_*_RELEASE (see gradle.properties); until the owner sets them,
-// release falls back to the samples too. OWNER PLACEHOLDER: real IDs come later.
+// AdMob IDs: the ONE place they are defined. Debug = Google's public sample IDs (test ads only).
+// Release = this app's real AdMob IDs (public values); a gradle property ADMOB_*_RELEASE overrides one.
 // ------------------------------------------------------------------------------------------------
 object SampleAdIds {
     const val APP_ID = "ca-app-pub-3940256099942544~3347511713"
     const val NATIVE = "ca-app-pub-3940256099942544/2247696110"
     const val INTERSTITIAL = "ca-app-pub-3940256099942544/1033173712"
     const val APP_OPEN = "ca-app-pub-3940256099942544/9257395921"
+}
+
+object ReleaseAdIds {
+    const val APP_ID = "ca-app-pub-8717624487420640~6788067216"
+    const val APP_OPEN = "ca-app-pub-8717624487420640/5474985546"
+    const val INTERSTITIAL = "ca-app-pub-8717624487420640/5339254179"
+    /** One unit for every native slot. */
+    const val NATIVE = "ca-app-pub-8717624487420640/5577772373"
 }
 
 // Privacy policy page (owner: make sure it is live before release). Override with gradle property PRIVACY_POLICY_URL.
@@ -47,11 +69,21 @@ android {
         buildConfigField("boolean", "FIREBASE_CONFIGURED", firebaseConfigured.toString())
     }
 
-    // OWNER PLACEHOLDER: release signing. Add a keystore outside the repo and a signingConfig here
-    // (or sign the bundle in Android Studio). Keystores are git-ignored.
+    signingConfigs {
+        if (releaseSigning != null) {
+            create("release") {
+                storeFile = file(releaseSigning.getValue("RELEASE_KEYSTORE"))
+                keyAlias = releaseSigning.getValue("RELEASE_KEY_ALIAS")
+                storePassword = releaseSigning.getValue("RELEASE_STORE_PASSWORD")
+                keyPassword = releaseSigning.getValue("RELEASE_KEY_PASSWORD")
+            }
+        }
+    }
 
     buildTypes {
         debug {
+            // Debug builds never report to Firebase Analytics or Crashlytics.
+            manifestPlaceholders["FIREBASE_COLLECTION"] = "false"
             manifestPlaceholders["ADMOB_APP_ID"] = SampleAdIds.APP_ID
             buildConfigField("String", "ADMOB_APP_ID", "\"${SampleAdIds.APP_ID}\"")
             buildConfigField("String", "AD_UNIT_TOPIC_LIST_NATIVE", "\"${SampleAdIds.NATIVE}\"")
@@ -62,20 +94,22 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            val releaseAppId = prop("ADMOB_APP_ID_RELEASE") ?: SampleAdIds.APP_ID
+            signingConfigs.findByName("release")?.let { signingConfig = it }
+            manifestPlaceholders["FIREBASE_COLLECTION"] = "true"
+            val releaseAppId = prop("ADMOB_APP_ID_RELEASE") ?: ReleaseAdIds.APP_ID
             manifestPlaceholders["ADMOB_APP_ID"] = releaseAppId
             buildConfigField("String", "ADMOB_APP_ID", "\"$releaseAppId\"")
             buildConfigField(
                 "String", "AD_UNIT_TOPIC_LIST_NATIVE",
-                "\"${prop("ADMOB_TOPIC_LIST_NATIVE_RELEASE") ?: SampleAdIds.NATIVE}\""
+                "\"${prop("ADMOB_TOPIC_LIST_NATIVE_RELEASE") ?: ReleaseAdIds.NATIVE}\""
             )
             buildConfigField(
                 "String", "AD_UNIT_AUDIENCE_SWITCH_INTERSTITIAL",
-                "\"${prop("ADMOB_AUDIENCE_SWITCH_INTERSTITIAL_RELEASE") ?: SampleAdIds.INTERSTITIAL}\""
+                "\"${prop("ADMOB_AUDIENCE_SWITCH_INTERSTITIAL_RELEASE") ?: ReleaseAdIds.INTERSTITIAL}\""
             )
             buildConfigField(
                 "String", "AD_UNIT_SPLASH_APP_OPEN",
-                "\"${prop("ADMOB_SPLASH_APP_OPEN_RELEASE") ?: SampleAdIds.APP_OPEN}\""
+                "\"${prop("ADMOB_SPLASH_APP_OPEN_RELEASE") ?: ReleaseAdIds.APP_OPEN}\""
             )
         }
     }
@@ -109,6 +143,7 @@ dependencies {
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.analytics)
     implementation(libs.firebase.messaging)
+    implementation(libs.firebase.crashlytics)
     implementation(libs.play.review)
 
     testImplementation(libs.junit)

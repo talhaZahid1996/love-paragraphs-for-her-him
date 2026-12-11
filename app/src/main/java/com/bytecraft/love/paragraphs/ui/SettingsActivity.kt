@@ -1,5 +1,6 @@
 package com.bytecraft.love.paragraphs.ui
 
+import com.bytecraft.love.paragraphs.analytics.FirebaseConsentMode
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
@@ -29,7 +30,7 @@ class SettingsActivity : AppCompatActivity() {
         row(getString(R.string.settings_privacy_policy), null) { open(BuildConfig.PRIVACY_POLICY_URL.toUri()) }
         if (ConsentGate.isPrivacyOptionsRequired(this)) {
             row(getString(R.string.settings_privacy_options), getString(R.string.settings_privacy_options_summary)) {
-                ConsentGate.showPrivacyOptions(this)
+                ConsentGate.showPrivacyOptions(this) { FirebaseConsentMode.apply(this) }
             }
         }
         row(getString(R.string.settings_version, BuildConfig.VERSION_NAME), null, onClick = null)

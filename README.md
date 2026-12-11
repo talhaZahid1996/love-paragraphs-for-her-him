@@ -20,15 +20,16 @@ $env:JAVA_HOME = "C:\Users\nutri\.jdks\corretto-23.0.2"; .\gradlew.bat :app:asse
 
 `local.properties` (with `sdk.dir`) is git-ignored. Android Studio creates it.
 
-## Owner placeholders (must be done before release)
+## Release setup and owner checklist
 
 | What | Where | Current state |
 |---|---|---|
-| AdMob app ID + 3 ad units | `gradle.properties` (commented keys) or, better, `~/.gradle/gradle.properties`: `ADMOB_APP_ID_RELEASE`, `ADMOB_SPLASH_APP_OPEN_RELEASE`, `ADMOB_TOPIC_LIST_NATIVE_RELEASE`, `ADMOB_AUDIENCE_SWITCH_INTERSTITIAL_RELEASE` | Debug and release both use Google's **sample** IDs (test ads only). All IDs are defined only in `app/build.gradle.kts`. |
-| Firebase (Analytics + FCM) | Put `app/google-services.json` in place (git-ignored). The Google services plugin is applied only when the file exists (`BuildConfig.FIREBASE_CONFIGURED`). | No file. Analytics and FCM are dependencies but stay off without the file. With it, the app subscribes to the FCM topic `all`. |
-| Remote config endpoint | Deploy `GET https://content.bytecraft.pk/api/v1/apps/love-paragraphs/config` (base URL in `app/build.gradle.kts`, override with gradle property `CONFIG_BASE_URL`) | Not deployed yet. The app fails open: without a response it behaves normally. |
+| AdMob IDs | `ReleaseAdIds` in `app/build.gradle.kts` (release only; debug keeps Google's sample IDs). A gradle property `ADMOB_*_RELEASE` overrides one. | Done: app `ca-app-pub-8717624487420640~6788067216`; App Open `/5474985546`; interstitial `/5339254179`; native `/5577772373` (one unit for every native slot). |
+| Firebase (Analytics, FCM, Crashlytics) | `app/google-services.json` (project `love-paragraph`; git-ignored, never committed). The Google services and Crashlytics plugins are applied only when the file exists (`BuildConfig.FIREBASE_CONFIGURED`). | Done. Debug builds send nothing to Analytics or Crashlytics (manifest switch `FIREBASE_COLLECTION`); release collects. Analytics consent mode v2 follows UMP's TCF answer (`analytics/FirebaseConsentMode.kt`; manifest defaults until UMP first answers). |
+| Remote config / content API | `https://content.bytecraft.pk/api/v1/apps/love-paragraphs/{config,content}` (base URL in `app/build.gradle.kts`, override with gradle property `CONFIG_BASE_URL`) | Live. |
 | Privacy policy page | Publish the policy at `https://loveparagraphs.bytecraft.pk/#privacy` (the URL Settings opens; set in `app/build.gradle.kts`, override with gradle property `PRIVACY_POLICY_URL`) | URL is set; the page must be live before release. |
-| Release signing | Keystore kept outside the repo, plus a `signingConfig` in `app/build.gradle.kts` (or sign in Android Studio) | None. `*.jks`/`*.keystore` are git-ignored. |
+| Release signing | Upload key outside the repo. `local.properties` (git-ignored) holds `RELEASE_KEYSTORE`, `RELEASE_KEY_ALIAS`, `RELEASE_STORE_PASSWORD`, `RELEASE_KEY_PASSWORD`. The release `signingConfig` is created only when all four are set and the keystore exists; otherwise the release build is unsigned. | Done. `.\gradlew.bat :app:bundleRelease` gives `app/build/outputs/bundle/release/app-release.aab`. |
+| app-ads.txt | `https://bytecraft.pk/app-ads.txt` (the developer website in Play Console must be `bytecraft.pk`) must contain the line `google.com, pub-8717624487420640, DIRECT, f08c47fec0942fa0` | Owner to check before release; AdMob limits serving until it verifies. |
 | UMP consent messages | AdMob console → Privacy & messaging: create the GDPR (UK/EEA) message and, if wanted, the US state message | Splash runs UMP (`requestConsentInfoUpdate` + `loadAndShowConsentFormIfRequired`) before any ad request; ads are initialised and requested only when `canRequestAds()` is true; Settings shows "Privacy options" when `privacyOptionsRequirementStatus` is REQUIRED. |
 | Store listing | Play Console | See "Store listing" below. |
 

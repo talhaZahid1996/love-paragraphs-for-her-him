@@ -19,6 +19,28 @@
             android:name="com.google.android.gms.ads.APPLICATION_ID"
             android:value="${ADMOB_APP_ID}" />
 
+        <!-- Firebase collection: off in debug builds, on in release (FIREBASE_COLLECTION in
+             app/build.gradle.kts). Consent mode v2 defaults until UMP first answers; after that
+             analytics/FirebaseConsentMode sets all four from UMP's TCF answer. -->
+        <meta-data
+            android:name="firebase_analytics_collection_enabled"
+            android:value="${FIREBASE_COLLECTION}" />
+        <meta-data
+            android:name="firebase_crashlytics_collection_enabled"
+            android:value="${FIREBASE_COLLECTION}" />
+        <meta-data
+            android:name="google_analytics_default_allow_analytics_storage"
+            android:value="true" />
+        <meta-data
+            android:name="google_analytics_default_allow_ad_storage"
+            android:value="true" />
+        <meta-data
+            android:name="google_analytics_default_allow_ad_user_data"
+            android:value="eu_consent_policy" />
+        <meta-data
+            android:name="google_analytics_default_allow_ad_personalization_signals"
+            android:value="eu_consent_policy" />
+
         <!-- FCM (active only with google-services.json): notifications shown by the system while the
              app is in the background use this channel, icon and colour. A tap opens the launcher (Splash). -->
         <meta-data

@@ -1,5 +1,6 @@
 package com.bytecraft.love.paragraphs.ads
 
+import com.bytecraft.love.paragraphs.analytics.FirebaseConsentMode
 import android.app.Activity
 import android.os.Handler
 import android.os.Looper
@@ -42,13 +43,17 @@ object AppAds {
         val appContext = activity.applicationContext
         ConsentGate.gather(activity, object : ConsentGate.Listener {
             override fun onAdsAllowed() {
+                FirebaseConsentMode.apply(appContext)
                 AdsSdk.initializeOnce(appContext, BuildConfig.ADMOB_APP_ID, disableNativeValidator = BuildConfig.DEBUG)
                 listener.onAdsAllowed()
             }
 
             override fun onFormRequired() = listener.onFormRequired()
 
-            override fun onComplete(canRequestAds: Boolean) = listener.onComplete(canRequestAds)
+            override fun onComplete(canRequestAds: Boolean) {
+                FirebaseConsentMode.apply(appContext)
+                listener.onComplete(canRequestAds)
+            }
         })
     }
 
