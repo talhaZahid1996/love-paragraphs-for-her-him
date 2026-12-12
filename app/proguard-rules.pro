@@ -13,3 +13,9 @@
 
 # Firebase (Analytics, Messaging, Crashlytics), the GMA Next-Gen SDK, UMP and Play Review ship their
 # own consumer R8 rules. The FCM service is kept through the manifest.
+
+# WorkManager (pulled in by Firebase / Google Mobile Ads) brings Room 2.2.5, which creates
+# WorkDatabase_Impl with Class.newInstance(). R8 full mode removed that no-arg constructor, so the
+# release build crashed at start in androidx.startup ("Failed to create an instance of
+# androidx.work.impl.WorkDatabase", Play pre-launch report, versionCode 1). Keep it.
+-keep class * extends androidx.room.RoomDatabase { <init>(); }

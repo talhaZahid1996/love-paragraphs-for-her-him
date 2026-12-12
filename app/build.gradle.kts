@@ -61,8 +61,8 @@ android {
         applicationId = "com.bytecraft.love.paragraphs.for.her.him.texts"
         minSdk = 26
         targetSdk = 37
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "1.0.1"
         buildConfigField("String", "PRIVACY_POLICY_URL", "\"$privacyPolicyUrl\"")
         buildConfigField("String", "CONFIG_BASE_URL", "\"$configBaseUrl\"")
         buildConfigField("String", "CONFIG_APP_SLUG", "\"love-paragraphs\"")
