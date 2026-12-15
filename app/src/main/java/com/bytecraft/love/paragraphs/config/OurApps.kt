@@ -11,11 +11,17 @@ data class OurApp(
     val description: String,
     /** `https` icon URL, or null (the screen then shows a placeholder). */
     val iconUrl: String?
-)
+) {
+    /** For the small Home tiles: the name up to its first ":" or "," ("Romantic Love Messages, Quotes" -> "Romantic Love Messages"). */
+    val shortName: String
+        get() = name.split(':', ',').first().trim().ifEmpty { name }
+}
 
 /**
  * Parses the "our apps" list: `[{"package": "...", "name": "...", "description": "...", "iconUrl": "..."}]`, the
  * same shape for every app (the server sends one shared list; each app hides itself with [withoutSelf]).
+ *
+ * An entry with `"active": false` is hidden (missing = active).
  *
  * Never throws. Blank, malformed or not-an-array input gives an empty list. A bad entry is skipped and the rest
  * survive: not an object; `package` or `name` missing/blank; a `package` that is not a valid application id (it is
@@ -51,6 +57,8 @@ object OurAppsParser {
 
     private fun entry(value: Any?): OurApp? {
         val obj = value as? JSONObject ?: return null
+        // "active": false hides an entry (e.g. an app whose Play page is not live yet); missing = shown.
+        if (obj.opt("active") == false) return null
         val packageName = obj.text("package") ?: return null
         val name = obj.text("name") ?: return null
         if (!PACKAGE_REGEX.matches(packageName)) return null

@@ -77,12 +77,21 @@ class OurAppsTest {
     }
 
     @Test
-    fun `bundled list has every app with an https icon except the unreleased one`() {
-        assertEquals(8, bundled.size)
-        val withoutIcon = bundled.filter { it.iconUrl == null }.map { it.packageName }
-        assertEquals(listOf("com.bytecraft.good.morning.night.love.messages"), withoutIcon)
-        assertTrue(bundled.all { it.description.isNotEmpty() })
+    fun `bundled list has 7 live apps, Good Morning stays off until its Play page is live`() {
+        assertEquals(7, bundled.size)
+        assertFalse(bundled.any { it.packageName == "com.bytecraft.good.morning.night.love.messages" })
+        assertTrue(bundled.all { it.iconUrl != null && it.description.isNotEmpty() })
         assertTrue(bundled.any { it.packageName == self })
+    }
+
+    @Test
+    fun `active false hides an entry, missing or true shows it`() {
+        val apps = OurAppsParser.parse(
+            """[{"package":"com.a.off","name":"Off","active":false},
+               {"package":"com.a.on","name":"On","active":true},
+               {"package":"com.a.default","name":"Default"}]"""
+        )
+        assertEquals(listOf("com.a.on", "com.a.default"), apps.map { it.packageName })
     }
 
     @Test
@@ -96,6 +105,15 @@ class OurAppsTest {
             assertTrue(body, config != null)
             assertNull(body, config?.ourApps)
         }
+    }
+
+    @Test
+    fun `short tile name stops at a colon or comma`() {
+        fun short(name: String) = OurApp("com.a.b", name, "", null).shortName
+        assertEquals("Romantic Love Messages", short("Romantic Love Messages, Quotes"))
+        assertEquals("Ghatiya Prank Cam", short("Ghatiya Prank Cam: Photo Roast"))
+        assertEquals("Love Shayari Urdu Hindi Poetry", short("Love Shayari Urdu Hindi Poetry"))
+        assertEquals(":odd", short(":odd"))
     }
 
     @Test

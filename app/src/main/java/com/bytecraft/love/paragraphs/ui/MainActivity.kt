@@ -8,9 +8,11 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.recyclerview.widget.ConcatAdapter
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import kotlin.concurrent.thread
 import com.bytecraft.love.paragraphs.R
 import com.bytecraft.love.paragraphs.ads.AppAds
 import com.bytecraft.love.paragraphs.config.ConfigDecision
+import com.bytecraft.love.paragraphs.config.OurAppsSource
 import com.bytecraft.love.paragraphs.config.SoftUpdatePrefs
 import com.bytecraft.love.paragraphs.config.StoreLink
 import com.bytecraft.love.paragraphs.data.Audience
@@ -21,9 +23,10 @@ import com.bytecraft.love.paragraphs.data.Topic
 import com.bytecraft.love.paragraphs.data.UserPrefs
 import com.bytecraft.love.paragraphs.databinding.ActivityMainBinding
 import com.bytecraft.love.paragraphs.databinding.HeaderHomeBinding
+import com.bytecraft.love.paragraphs.databinding.ItemOurAppTileBinding
 import com.bytecraft.love.paragraphs.databinding.ItemTopicBinding
 
-/** Home: For Her | For Him switch, then the eight topic cards. The switch carries the session's one interstitial. */
+/** Home: "More apps from us" strip, For Her | For Him switch, then the eight topic cards. The switch carries the session's one interstitial. */
 class MainActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityMainBinding
@@ -90,7 +93,31 @@ class MainActivity : AppCompatActivity() {
                 topicAdapter.refresh()
                 AppAds.onAudienceSwitched(this@MainActivity)
             }
+            bindOurApps(b)
             return object : RecyclerView.ViewHolder(b.root) {}
+        }
+
+        /** "More apps from us" strip: loaded off the main thread; stays hidden if there is nothing to show. */
+        private fun bindOurApps(b: HeaderHomeBinding) {
+            b.ourAppsSeeAll.setOnClickListener {
+                startActivity(Intent(this@MainActivity, OurAppsActivity::class.java))
+            }
+            thread(name = "our-apps-home", isDaemon = true) {
+                val apps = runCatching { OurAppsSource.load(applicationContext) }.getOrDefault(emptyList())
+                runOnUiThread {
+                    if (isDestroyed || apps.isEmpty()) return@runOnUiThread
+                    b.ourAppsStrip.removeAllViews()
+                    for (app in apps) {
+                        val tile = ItemOurAppTileBinding.inflate(layoutInflater, b.ourAppsStrip, false)
+                        tile.appName.text = app.shortName
+                        tile.root.contentDescription = getString(R.string.our_apps_open, app.name)
+                        IconLoader.load(tile.appIcon, app.iconUrl, R.drawable.bg_our_app_placeholder)
+                        tile.root.setOnClickListener { PlayStore.open(this@MainActivity, app.packageName) }
+                        b.ourAppsStrip.addView(tile.root)
+                    }
+                    b.ourAppsSection.visibility = android.view.View.VISIBLE
+                }
+            }
         }
 
         override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) = Unit
