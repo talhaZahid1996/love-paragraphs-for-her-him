@@ -79,5 +79,6 @@
             android:windowSoftInputMode="adjustResize" />
         <activity android:name=".ui.FavouritesActivity" android:exported="false" />
         <activity android:name=".ui.SettingsActivity" android:exported="false" />
+        <activity android:name=".ui.OurAppsActivity" android:exported="false" />
     </application>
 </manifest>

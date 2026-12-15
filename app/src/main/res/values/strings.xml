@@ -71,6 +71,10 @@
     <string name="settings_privacy_policy">Privacy policy</string>
     <string name="settings_privacy_options">Privacy options</string>
     <string name="settings_privacy_options_summary">Change your ad consent choices</string>
+    <string name="settings_our_apps">More apps from us</string>
+    <string name="settings_our_apps_summary">Our other free apps on Google Play</string>
+    <string name="our_apps_title">More apps from us</string>
+    <string name="our_apps_open">Open %1$s on Google Play</string>
     <string name="settings_version">Version %s</string>
     <string name="share_app_text">I\'ve been using Paragraphs for cute texts for my partner: %s</string>
     <string name="no_app_found">No app found to open this</string>

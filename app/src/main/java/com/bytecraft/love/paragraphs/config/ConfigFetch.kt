@@ -70,8 +70,13 @@ class ConfigFetch(context: Context) {
         }.getOrNull()
     }
 
-    private companion object {
-        const val PREFS = "remote_config"
+    companion object {
+        /** The last good config this device received (no debug override, no network). Reads prefs. */
+        fun cached(context: Context): AppConfig? = AppConfigParser.parse(
+            context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_CACHE, null)
+        )
+
+        private const val PREFS = "remote_config"
         const val KEY_CACHE = "last_good_response"
         const val TIMEOUT_MS = 3_000
     }

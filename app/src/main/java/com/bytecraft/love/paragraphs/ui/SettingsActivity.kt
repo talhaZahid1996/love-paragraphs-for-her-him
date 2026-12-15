@@ -25,6 +25,9 @@ class SettingsActivity : AppCompatActivity() {
         setContentView(binding.root)
         binding.toolbar.setNavigationOnClickListener { finish() }
 
+        row(getString(R.string.settings_our_apps), getString(R.string.settings_our_apps_summary)) {
+            startActivity(Intent(this, OurAppsActivity::class.java))
+        }
         row(getString(R.string.settings_rate), getString(R.string.settings_rate_summary)) { rate() }
         row(getString(R.string.settings_share), getString(R.string.settings_share_summary)) { shareApp() }
         row(getString(R.string.settings_privacy_policy), null) { open(BuildConfig.PRIVACY_POLICY_URL.toUri()) }

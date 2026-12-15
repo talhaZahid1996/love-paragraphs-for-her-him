@@ -54,6 +54,12 @@
         <item name="android:textColor">@color/ink_soft</item>
     </style>
 
+    <!-- Play-style rounded square for "More apps" icons. -->
+    <style name="ShapeAppearance.Paragraphs.AppIcon" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">12dp</item>
+    </style>
+
     <style name="Text.Serif" parent="">
         <item name="android:fontFamily">@font/lora</item>
         <item name="android:textColor">@color/ink</item>
